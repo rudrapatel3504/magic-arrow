@@ -2,24 +2,30 @@ import { useEffect, useRef, type PointerEvent } from 'react'
 import type { Machine } from '../engine/machine'
 import { buzz } from './device'
 
-type Corner = 'left' | 'right' | 'unused' | null
+type Corner = 'left' | 'right' | null
 type Point = { x: number; y: number }
 const position = (e: PointerEvent): Point => ({ x: e.clientX, y: e.clientY })
 
 export class Secret {
-  private first = 0
-  private count = 0
+  private leftTimes: number[] = []
+  private rightCount = 0
   clear() {
-    this.count = 0
+    this.leftTimes = []
+    this.rightCount = 0
   }
   tap(corner: Corner, now: number, left: number, right: number, seconds: number) {
-    if (now - this.first > seconds * 1000) this.clear()
-    if (corner !== (this.count < left ? 'left' : 'right')) {
+    if (corner === 'left') {
+      // A new attempt can start immediately, even after a partial sequence.
+      if (this.rightCount) this.clear()
+      this.leftTimes.push(now)
+      if (this.leftTimes.length > left) this.leftTimes.shift()
+      return false
+    }
+    if (!corner || this.leftTimes.length !== left || now - this.leftTimes[0] > seconds * 1000) {
       this.clear()
       return false
     }
-    if (!this.count) this.first = now
-    if (++this.count < left + right) return false
+    if (++this.rightCount < right) return false
     this.clear()
     return true
   }
@@ -27,12 +33,11 @@ export class Secret {
 
 function cornerOf(e: PointerEvent<HTMLElement>): Corner {
   const { left, top, width, height } = e.currentTarget.getBoundingClientRect()
-  const zone = Math.max(36, Math.min(80, width / 10))
+  const zone = Math.max(72, Math.min(104, Math.min(width, height) * 0.2))
   const x = e.clientX - left,
     y = e.clientY - top
   if (x <= zone && y <= zone) return 'left'
   if (x >= width - zone && y >= height - zone) return 'right'
-  if ((x <= zone || x >= width - zone) && (y <= zone || y >= height - zone)) return 'unused'
   return null
 }
 
@@ -43,7 +48,7 @@ class TouchGroup {
   started = 0
   doubleAt = -Infinity
   corner: Corner = null
-  onButton = false
+  button: HTMLButtonElement | null = null
   moved = 0
   blocked = false
   released = false
@@ -82,8 +87,8 @@ export function useGestures(game: Machine, spin: () => void, changed: () => void
       state.peak = 0
       state.moved = 0
       state.started = performance.now()
-      state.corner = cornerOf(e)
-      state.onButton = e.target instanceof HTMLButtonElement
+      state.button = e.target instanceof HTMLButtonElement ? e.target : null
+      state.corner = state.button ? null : cornerOf(e)
       state.blocked = !!game.pending || !game.active
       state.released = false
     }
@@ -152,8 +157,9 @@ export function useGestures(game: Machine, spin: () => void, changed: () => void
       }
       return
     }
-    if (state.corner || cornerOf(e)) {
-      if (state.moved > 16 || elapsed > 550 || state.corner !== cornerOf(e)) {
+    if (state.corner) {
+      // Count the initial contact so slight movement across the zone edge is harmless.
+      if (state.moved > 24 || elapsed > 700) {
         state.secret.clear()
         return
       }
@@ -163,8 +169,9 @@ export function useGestures(game: Machine, spin: () => void, changed: () => void
     }
     state.secret.clear()
     if (
-      (state.moved <= 16 && (state.onButton || (elapsed <= 550 && c.tap))) ||
-      (state.moved >= 26 && c.swipe)
+      state.button &&
+      state.moved <= 16 &&
+      document.elementFromPoint(e.clientX, e.clientY) === state.button
     )
       spin()
   }

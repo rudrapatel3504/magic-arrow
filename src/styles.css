@@ -1,9 +1,23 @@
 * {
   box-sizing: border-box;
 }
+html,
+body,
+#root {
+  min-height: 100%;
+  min-height: 100dvh;
+}
+body,
+#root {
+  background-color: inherit;
+}
+html:has(.stage),
+body:has(.stage) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 body {
   margin: 0;
-  background: #f3f5f6;
   color: #172528;
   font:
     16px/1.45 system-ui,
@@ -12,10 +26,13 @@ body {
 .stage {
   position: fixed;
   inset: 0;
+  height: 100dvh;
+  min-height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-    env(safe-area-inset-left);
+  /* Paint behind the system bars. Keep the arrow centered even with uneven insets. */
+  padding-block: max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px));
+  padding-inline: max(env(safe-area-inset-right, 0px), env(safe-area-inset-left, 0px));
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;

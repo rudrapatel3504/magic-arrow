@@ -4,7 +4,7 @@ import { Machine } from '../../src/engine/machine'
 import { motion } from '../../src/engine/rotation'
 import { restore } from '../../src/storage'
 import { Secret } from '../../src/hooks/gestures'
-import { ShakeFilter } from '../../src/hooks/device'
+
 import { arrowPath } from '../../src/components/Arrow'
 
 describe('input protection', () => {
@@ -20,18 +20,15 @@ describe('input protection', () => {
     expect(taps('LLRR', 5000).some(Boolean)).toBe(false)
     expect(taps('LLLRR', 6000)).toEqual([false, false, false, false, true])
   })
-  it('filters a single impact, small noise, and repeated shakes during cooldown', () => {
-    const filter = new ShakeFilter(5)
-    const hit = (v: number, time: number) => filter.test([v, 0, 0], time)
-    expect(hit(30, 0)).toBe(false)
-    expect(hit(-1, 80)).toBe(false)
-    expect(hit(30, 400)).toBe(false)
-    expect(hit(-30, 480)).toBe(false)
-    expect(hit(30, 560)).toBe(true)
-    for (let i = 1; i < 16; i++) expect(hit(30 * (-1) ** i, 560 + i * 90)).toBe(false)
-    hit(30, 2200)
-    hit(-30, 2290)
-    expect(hit(30, 2380)).toBe(true)
+  it('recognizes retries after a partial sequence or delayed first tap', () => {
+    const secret = new Secret()
+    const tap = (corner: 'left' | 'right', time: number) => secret.tap(corner, time, 3, 2, 4)
+    tap('left', 0)
+    for (const start of [5000, 6000]) {
+      for (let n = 0; n < 3; n++) expect(tap('left', start + n * 120)).toBe(false)
+      expect(tap('right', start + 480)).toBe(false)
+    }
+    expect(tap('right', 6700)).toBe(true)
   })
   it('never lets a reload or old transaction generate an extra hit', () => {
     let t = 0

@@ -8,13 +8,13 @@ Use this utility for a consensual close-up magic performance. Rehearse once in a
 
 1. Arrange twelve face-down cards around the phone at clock positions. Keep the phone in the center with its top facing 12 o'clock.
 2. Put the two identical copies of the selected card opposite each other. The other ten cards occupy the remaining positions.
-3. Open [Arrow Spinner](https://rudrapatel3504.github.io/magic-arrow/). With the arrow still, tap **top-left three times**, then **bottom-right twice**, completing all five taps **within four seconds**. Aim roughly a fingertip's width inside each corner. A wrong or expired sequence clears silently. The corners never spin the arrow.
+3. Open [Arrow Spinner](https://rudrapatel3504.github.io/magic-arrow/). With the arrow still, tap **top-left three times**, then **bottom-right twice**, completing all five taps **within four seconds**. Aim about a fingertip inside both edges, clear of the phone's navigation controls. If a tap misses, start again at the top left immediately.
 4. Under **Force position**, tap either duplicate's clock number or the matching pair. Positions 12 and 6 are the default. Open **Performance → Calibration Mode** if needed. Adjust by 0.5° or 5°, use **0°** to reset, then select **Save calibration**. The offset applies to every pair.
 5. Check that **Smart Timer** is on and **Genuine Random Mode** is off. Choose **Performance → Start New Performance** and confirm. This saves the current settings and creates a fresh sequence. **Save and Return** resumes an existing routine unless you changed the protected pair or randomization rules, which require a fresh start.
 
 ## Run the routine
 
-The spectator presses the red **SPIN** button. Tapping elsewhere or swiping also works by default. Wait until the arrow comes to a complete stop before removing a card.
+The spectator presses the red **SPIN** button. Taps elsewhere, swipes and shaking the phone cannot start a spin. Wait until the arrow comes to a complete stop before removing a card.
 
 | What the arrow indicates | What to do |
 | --- | --- |
@@ -60,6 +60,6 @@ Use **Secret controls** to change tap counts and timeout or to enable individual
 ## Before handing over the phone
 
 - Confirm **Offline ready**, then test a cold launch in airplane mode. Check brightness, battery and auto-lock behavior on the actual device.
-- Set Do Not Disturb if appropriate. Make sure unintended shake, vibration, sound and emergency gestures are off.
+- Set Do Not Disturb if appropriate. Make sure unintended vibration, sound and emergency gestures are off.
 - Check calibration, both duplicates, the chosen pair, delay, and mode. Start fresh after any real test spin. Keep the same phone orientation.
 - Verify the spectator sees only the arrow and the red **SPIN** button. For the timed reveal, allow the full pause after the last ordinary removal.

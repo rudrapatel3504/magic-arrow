@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect } from 'react'
 import type { Config } from '../engine/config'
 
 export function buzz(ms: number) {
@@ -33,12 +33,17 @@ export function feedback(c: Config, when: 'start' | 'stop', duration = 0) {
   }
 }
 
-export const installed = () => matchMedia('(display-mode: standalone)').matches
+// Capture the launch mode before a fullscreen API request can change it.
+export const installed =
+  typeof matchMedia !== 'undefined' &&
+  matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches
+export const installedTouch = installed && navigator.maxTouchPoints > 0
 export function showFullscreen(on: boolean) {
   try {
     if (on && !document.fullscreenElement && document.fullscreenEnabled) {
+      if (matchMedia('(display-mode: fullscreen)').matches) return
       void document.documentElement
-        .requestFullscreen()
+        .requestFullscreen({ navigationUI: 'hide' })
         .then(async () => {
           const orientation = screen.orientation as ScreenOrientation & {
             lock?: (value: string) => Promise<void>
@@ -86,68 +91,4 @@ export function useAwake(enabled: boolean) {
       release()
     }
   }, [enabled])
-}
-
-export async function requestMotion() {
-  if (typeof DeviceMotionEvent === 'undefined') return false
-  const motion = DeviceMotionEvent as typeof DeviceMotionEvent & {
-    requestPermission?: () => Promise<string>
-  }
-  try {
-    return !motion.requestPermission || (await motion.requestPermission()) === 'granted'
-  } catch {
-    return false
-  }
-}
-
-type Vector = [number, number, number]
-export class ShakeFilter {
-  private previous: Vector | null = null
-  private peaks = 0
-  private last = -Infinity
-  private until = 0
-  constructor(private sensitivity: number) {}
-  test(x: Vector, now: number) {
-    if (now < this.until) return false
-    const mag = Math.hypot(...x)
-    if (mag < 20 - this.sensitivity * 1.35) return false
-    if (now - this.last > 280) {
-      this.previous = null
-      this.peaks = 0
-    }
-    if (now - this.last < 60) return false
-    // Three separate alternating peaks reject a single impact on a table.
-    if (this.previous && this.previous.reduce((n, v, i) => n + v * x[i], 0) >= 0) return false
-    this.previous = x
-    this.last = now
-    if (++this.peaks < 3) return false
-    this.until = now + 1500
-    this.peaks = 0
-    this.previous = null
-    return true
-  }
-}
-export function useShake(enabled: boolean, sensitivity: number, trigger: () => void) {
-  const fire = useEffectEvent(trigger)
-  useEffect(() => {
-    if (!enabled || typeof DeviceMotionEvent === 'undefined') return
-    const filter = new ShakeFilter(sensitivity)
-    const gravity: Vector = [0, 0, 0]
-    const motion = (event: DeviceMotionEvent) => {
-      if (document.hidden) return
-      const raw =
-        event.acceleration?.x != null ? event.acceleration : event.accelerationIncludingGravity
-      if (!raw) return
-      const v: Vector = [raw.x ?? 0, raw.y ?? 0, raw.z ?? 0]
-      if (raw !== event.acceleration) {
-        for (let i = 0; i < 3; i++) {
-          gravity[i] = gravity[i] * 0.8 + v[i] * 0.2
-          v[i] -= gravity[i]
-        }
-      }
-      if (filter.test(v, performance.now())) fire()
-    }
-    window.addEventListener('devicemotion', motion)
-    return () => window.removeEventListener('devicemotion', motion)
-  }, [enabled, sensitivity])
 }

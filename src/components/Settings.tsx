@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   appearance,
   defaults,
@@ -10,7 +10,7 @@ import {
   type Config,
 } from '../engine/config'
 import type { Machine } from '../engine/machine'
-import { installed, requestMotion, showFullscreen } from '../hooks/device'
+import { installed, installedTouch, showFullscreen } from '../hooks/device'
 import { storageAvailable } from '../storage'
 import { Arrow } from './Arrow'
 import { Position, Calibration, Practice } from './Tools'
@@ -43,7 +43,7 @@ export function Settings({ game, changed }: { game: Machine; changed: () => void
   const [tool, setTool] = useState<'practice' | 'calibration' | null>(null)
   const [ready, setReady] = useState(false)
   const s = game.current
-  const [motionDenied, setMotionDenied] = useState(false)
+  const receivedPress = useRef(false)
   useEffect(() => {
     let alive = true
     if ('serviceWorker' in navigator)
@@ -68,7 +68,7 @@ export function Settings({ game, changed }: { game: Machine; changed: () => void
       )
     )
       return
-    showFullscreen(c.fullscreen)
+    showFullscreen(installedTouch || c.fullscreen)
     game.close(normalize(fresh ? { ...c, random: false } : c), fresh)
     changed()
   }
@@ -112,7 +112,7 @@ export function Settings({ game, changed }: { game: Machine; changed: () => void
       </label>
     )
   }
-  function toggle(key: FlagKey, label: string, disabled = false) {
+  function toggle(key: FlagKey, label: string) {
     return (
       <label className="row">
         {label}
@@ -120,16 +120,7 @@ export function Settings({ game, changed }: { game: Machine; changed: () => void
           type="checkbox"
           role="switch"
           checked={c[key]}
-          disabled={disabled}
-          onChange={async (e) => {
-            const on = e.target.checked
-            if (key === 'shake' && on) {
-              const ok = await requestMotion()
-              setMotionDenied(!ok)
-              if (!ok) return
-            }
-            patch({ [key]: on })
-          }}
+          onChange={(e) => patch({ [key]: e.target.checked })}
         />
       </label>
     )
@@ -173,7 +164,20 @@ export function Settings({ game, changed }: { game: Machine; changed: () => void
         ? 'Force armed'
         : 'Performance'
   return (
-    <main className="panel">
+    <main
+      className="panel"
+      onPointerDownCapture={() => {
+        receivedPress.current = true
+      }}
+      onClickCapture={(event) => {
+        // Chrome can retarget the opening corner tap's click to Save and Return
+        // after the performance surface disappears on pointerup.
+        if (!receivedPress.current && event.detail > 0) {
+          event.preventDefault()
+          event.stopPropagation()
+        }
+      }}
+    >
       <header>
         <h1>Performer settings</h1>
         <button className="link" onClick={() => cancel()}>
@@ -183,7 +187,7 @@ export function Settings({ game, changed }: { game: Machine; changed: () => void
       <div className="status">
         <span>{mode}</span>
         <span>
-          {installed() ? 'Installed · ' : ''}
+          {installed ? 'Installed · ' : ''}
           {ready ? 'Offline ready' : 'Offline setup pending'}
         </span>
       </div>
@@ -275,22 +279,12 @@ export function Settings({ game, changed }: { game: Machine; changed: () => void
         </button>
       </Group>
       <Group name="Interaction">
-        {toggle('tap', 'Tap outside SPIN to spin', !c.swipe)}
-        {toggle('swipe', 'Swipe to spin', !c.tap)}
-        <p>
-          The center SPIN button always works. Keep at least one additional touch method enabled.
-        </p>
-        {toggle('shake', 'Shake to spin')}
-        {motionDenied && (
-          <p className="warning">Motion sensors are unavailable or permission was denied.</p>
-        )}
-        {range('sensitivity', 'Shake sensitivity')}
         {range('cooldown', 'Spin cooldown', ' ms')}
         {toggle('haptic', 'Vibrate on stop')}
         {toggle('spinSound', 'Spinning sound')}
         {toggle('stopSound', 'Stopping sound')}
         {toggle('awake', 'Keep screen awake')}
-        {toggle('fullscreen', 'Request fullscreen on save')}
+        {!installedTouch && toggle('fullscreen', 'Request fullscreen on save')}
       </Group>
       <Group name="Performance" detail={s.spins + ' spins'}>
         <div className="stack">

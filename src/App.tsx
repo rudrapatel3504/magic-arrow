@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useReducer } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef } from 'react'
 import { Arrow } from './components/Arrow'
 import { Settings } from './components/Settings'
-import { useAwake, useShake } from './hooks/device'
+import { installedTouch, showFullscreen, useAwake } from './hooks/device'
 import { useGestures } from './hooks/gestures'
 import { useSpin } from './hooks/useSpin'
 import { loadGame, persist } from './storage'
@@ -16,12 +16,16 @@ export function App() {
     redraw()
   }, [])
   const { ref, spin } = useSpin(game, changed)
-  const { handlers, touching } = useGestures(game, spin, changed)
+  const firstPress = useRef(true)
+  function pressSpin() {
+    // Older Android installations may still be using the standalone manifest.
+    if (firstPress.current && installedTouch) showFullscreen(true)
+    firstPress.current = false
+    spin()
+  }
+  const { handlers, touching } = useGestures(game, pressSpin, changed)
   const c = game.config
   useAwake(c.awake)
-  useShake(c.shake && !game.settings && !game.pending, c.sensitivity, () => {
-    if (!touching()) spin()
-  })
   useEffect(() => {
     const recover = () => {
       if (location.hash !== '#recover' || !game.open()) return
@@ -34,10 +38,10 @@ export function App() {
     window.addEventListener('hashchange', recover)
     return () => window.removeEventListener('hashchange', recover)
   }, [changed])
-  useEffect(() => {
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', game.settings ? '#f3f5f6' : c.background)
+  useLayoutEffect(() => {
+    const background = game.settings ? '#f3f5f6' : c.background
+    document.documentElement.style.backgroundColor = background
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background)
   }, [c.background, game.settings])
   if (game.settings) return <Settings game={game} changed={changed} />
   return (
@@ -56,7 +60,7 @@ export function App() {
           onClick={(event) => {
             // Pointer taps go through the shared gesture guard. Keyboard and
             // assistive clicks have no pointer sequence.
-            if (event.detail === 0 && !touching()) spin()
+            if (event.detail === 0 && !touching()) pressSpin()
           }}
         >
           SPIN

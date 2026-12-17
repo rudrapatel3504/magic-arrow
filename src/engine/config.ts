@@ -30,10 +30,6 @@ export const defaults = {
   vary: true,
   settle: false,
   ...appearance,
-  tap: true,
-  swipe: true,
-  shake: false,
-  sensitivity: 5,
   cooldown: 250,
   haptic: false,
   spinSound: false,
@@ -70,7 +66,6 @@ export const ranges: Record<Numeric, [number, number, number]> = {
   headWidth: [20, 44, 1],
   headLength: [10, 32, 1],
   offset: [-90, 90, 0.5],
-  sensitivity: [1, 10, 1],
   cooldown: [0, 1500, 50],
   leftTaps: [1, 6, 1],
   rightTaps: [1, 6, 1],
@@ -105,7 +100,6 @@ export function normalize(value: unknown): Config {
   }
   for (const [min, max] of limits) cfg[max] = Math.max(cfg[min], cfg[max])
   if (cfg.ink === cfg.background) cfg.ink = cfg.background === '#111111' ? '#ffffff' : '#111111'
-  if (!cfg.tap && !cfg.swipe) cfg.tap = true
   return cfg
 }
 export function rulesChanged(a: Rules, b: Rules) {

@@ -2,7 +2,7 @@
 
 [Open Arrow Spinner](https://rudrapatel3504.github.io/magic-arrow/) · [Performer guide](PERFORMER_GUIDE.md) · [Deployment runs](https://github.com/rudrapatel3504/magic-arrow/actions)
 
-A mobile-first, offline double-headed spinner for a close-up card routine. Press the red **SPIN** button at the center of the arrow. The button stays upright while the arrow spins. Tapping or swiping outside the corners also works by default. Read the performer guide before using the default controlled mode. For an unrestricted spinner, enable **Genuine Random Mode** in settings.
+A mobile-first, offline double-headed spinner for a close-up card routine. Only the red **SPIN** button starts a spin. It stays upright while the arrow rotates. Read the performer guide before using the default controlled mode. For an unrestricted spinner, enable **Genuine Random Mode** in settings.
 
 ## Install on Android
 
@@ -12,6 +12,8 @@ A mobile-first, offline double-headed spinner for a close-up card routine. Press
 4. Close the app, switch on airplane mode and reopen it. Rehearse in **Performance → Practice Mode**. Return with **Back**, then **Save and Return**.
 
 The first load needs HTTPS and a connection. The service worker caches the app shell, code, styles, manifest, SVG and PNG icons. Sounds are generated on demand with Web Audio. Updates wait until all windows using the old version close. Close other tabs of the app before a performance.
+
+Launch from the home-screen icon for fullscreen. On older installs the app also requests fullscreen on the first **SPIN** press or when saving settings. To pick up a new release, open it online, fully close all copies and launch it again. [Chrome can update the Android app manifest separately](https://web.dev/articles/manifest-updates#updates_on_chrome_for_android).
 
 Each fresh launch keeps your last saved settings and starts a new sequence at zero spins, even offline. Refreshing the same tab or switching away and returning preserves the current performance. If your phone resumes an existing window, use **Start New Performance** or fully close and reopen the app for a fresh routine.
 
@@ -26,7 +28,7 @@ npm ci
 npm run dev
 ```
 
-Open [the development server](http://localhost:5173/magic-arrow/) or follow the URL Vite prints. Only a production build registers the service worker. For local PWA checks, run `npm run build`, then `npm run preview` and open the localhost URL with the trailing `/magic-arrow/`. Plain HTTP on a LAN address can prevent service workers, motion APIs and wake locks from working. Use the deployed HTTPS URL on a phone.
+Open [the development server](http://localhost:5173/magic-arrow/) or follow the URL Vite prints. Only a production build registers the service worker. For local PWA checks, run `npm run build`, then `npm run preview` and open the localhost URL with the trailing `/magic-arrow/`. Plain HTTP on a LAN address can prevent service workers and wake locks from working. Use the deployed HTTPS URL on a phone.
 
 ## Verification
 
@@ -60,9 +62,9 @@ Set the repository's **Settings → Pages → Build and deployment → Source** 
 
 ## Compatibility and troubleshooting
 
-- Android Chrome is the target. Modern desktop Chromium also supports mouse input. Browser menus, installation prompts, orientation locking, vibration, fullscreen, motion and wake lock vary by device. Power saving or permission settings can override these features.
+- Android Chrome is the target. Modern desktop Chromium also supports mouse input. Browser menus, installation prompts, orientation locking, vibration, fullscreen and wake lock vary by device. Power saving or permission settings can override these features.
 - If installation is missing, open the live HTTPS app directly in Chrome outside Incognito or an embedded browser. Check whether Spinner is already installed. Wait for the initial download, interact with the page and try Chrome's menu again.
 - If the app won't reopen offline, reconnect and wait for **Offline ready**. Close all app tabs and relaunch. Clearing browser data or storage eviction can remove offline assets and saved settings.
 - If the arrow stops responding, check for a completed routine or a spin still in progress. The normal cooldown is 250 ms. No long pause is required to keep spinning. See the guide for recovery.
 - Settings and performance data stay on the device. No login, analytics, remote fonts, camera, external APIs or application backend are used. The hidden gesture is for discretion. Anyone inspecting the public code or local storage can discover the controls.
-- Browser emulation cannot verify a particular phone's touch handling, home-screen installation, motion sensors, lock screen or power policy. Test these on the actual phone before performing.
+- Browser emulation cannot verify a particular phone's touch handling, home-screen installation, system bars, lock screen or power policy. Test these on the actual phone before performing.

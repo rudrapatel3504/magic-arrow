@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import type { Saved } from '../../src/engine/machine'
 
 const stage = '.stage svg'
+const pressSpin = (page: Page) => page.locator('.stage .spin-button').tap()
 const saved = (page: Page): Promise<Saved> =>
   page.evaluate(() => JSON.parse(sessionStorage.getItem('arrow-spinner:performance')!))
 const state = async (page: Page) => (await saved(page)).session.current
@@ -90,6 +91,133 @@ for (const [width, height] of [
   })
 }
 
+test('only a press on SPIN starts motion, even with old input settings', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'arrow-spinner:local',
+      JSON.stringify({ version: 3, config: { tap: true, swipe: true, shake: true } }),
+    )
+  })
+  await ready(page)
+  const button = page.locator('.spin-button')
+  for (const [x, y] of [
+    [95, 148],
+    [195, 305],
+    [195, 540],
+    [195, 370],
+    [140, 422],
+    [330, 600],
+  ]) {
+    await page.touchscreen.tap(x, y)
+    expect((await saved(page)).pending).toBeNull()
+  }
+  for (const [start, end] of [
+    [15, 360],
+    [195, 305],
+    [70, 195],
+  ]) {
+    await page.mouse.move(start, 422)
+    await page.mouse.down()
+    await page.mouse.move(end, 422, { steps: 4 })
+    await page.mouse.up()
+    expect((await saved(page)).pending).toBeNull()
+  }
+  expect((await state(page)).spins).toBe(0)
+  await button.tap()
+  await complete(page, 1)
+})
+
+test('the last corner tap cannot click Save and Return under the finger', async ({ page }) => {
+  await ready(page)
+  // At this exact coordinate mobile Chrome retargets the touch click to the new footer.
+  for (const [x, y] of [
+    [18, 18],
+    [18, 18],
+    [18, 18],
+    [372, 825],
+    [372, 825],
+  ])
+    await page.touchscreen.tap(x, y)
+  await expect(page.getByText('Performer settings')).toBeVisible()
+  await page.getByText('Save and Return').tap()
+  await expect(page.locator(stage)).toBeVisible()
+  for (let i = 0; i < 3; i++) {
+    await page.touchscreen.tap(55, 58)
+    await page.touchscreen.tap(59, 60)
+    await page.touchscreen.tap(61, 54)
+    await page.touchscreen.tap(333, 786)
+    await page.touchscreen.tap(333, 796)
+    await expect(page.getByText('Performer settings')).toBeVisible()
+    await page.getByText('Close', { exact: true }).tap()
+  }
+  expect((await state(page)).spins).toBe(0)
+})
+
+test.describe('OnePlus 12R display proportions', () => {
+  test.use({ viewport: { width: 316, height: 695 }, deviceScaleFactor: 4 })
+  test('dark background fills the bottom edge with uneven system insets', async ({
+    page,
+  }, info) => {
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 36, bottom: 18 } })
+    await ready(page)
+    await configure(page, { ink: '#ffffff', background: '#111111' })
+    for (const height of [695, 661, 695]) {
+      await page.setViewportSize({ width: 316, height })
+      await expect(page.locator('.stage')).toHaveCSS('padding-top', '36px')
+      await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(17, 17, 17)')
+      await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(17, 17, 17)')
+      await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#111111')
+      expect(await page.locator('.stage').boundingBox()).toEqual({ x: 0, y: 0, width: 316, height })
+      const button = (await page.locator('.spin-button').boundingBox())!
+      expect(button.y + button.height / 2).toBeCloseTo(height / 2, 1)
+      expect(
+        await page.evaluate(() => document.elementFromPoint(158, innerHeight - 1)?.className),
+      ).toBe('stage')
+    }
+    await page.screenshot({ path: info.outputPath('12r.png') })
+    for (let n = 0; n < 3; n++) {
+      await page.mouse.move(65, 65)
+      await page.mouse.down()
+      await page.mouse.move(77, 73)
+      await page.mouse.up()
+    }
+    await page.touchscreen.tap(265, 640)
+    await page.touchscreen.tap(265, 640)
+    await expect(page.getByText('Performer settings')).toBeVisible()
+    await page.getByText('Secret controls').click()
+    await expect(page.getByText('Top-left taps')).toBeVisible()
+    await page.getByText('Save and Return').tap()
+    await expect(page.locator(stage)).toBeVisible()
+    expect((await state(page)).spins).toBe(0)
+  })
+})
+
+test('older standalone installs request hidden navigation on first button press', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = window.matchMedia.bind(window)
+    window.matchMedia = (query) => {
+      const media = original(query)
+      if (query.includes('display-mode: standalone'))
+        Object.defineProperty(media, 'matches', { value: true })
+      return media
+    }
+    Object.defineProperty(document, 'fullscreenEnabled', { value: true })
+    Element.prototype.requestFullscreen = async (options) => {
+      document.documentElement.dataset.navigation = options?.navigationUI
+      throw new Error('Simulated platform refusal')
+    }
+  })
+  await ready(page)
+  await page.touchscreen.tap(80, 300)
+  expect(await page.locator('html').getAttribute('data-navigation')).toBeNull()
+  await pressSpin(page)
+  await expect(page.locator('html')).toHaveAttribute('data-navigation', 'hide')
+  await complete(page, 1)
+})
+
 test('corner sequence, customization, recovery and practice isolation', async ({ page }, info) => {
   await ready(page)
   const session = (await saved(page)).session
@@ -136,12 +264,12 @@ test('interrupt, reload, tap storm, swipe and lock after final', async ({ page }
   const id = (await saved(page)).session.id
   await page.reload()
   expect((await saved(page)).session.id).toBe(id)
-  await page.touchscreen.tap(180, 300)
+  await pressSpin(page)
   expect((await saved(page)).pending).toBeTruthy()
   await page.reload()
   await expect(page.locator(stage)).toBeVisible()
   expect((await state(page)).spins).toBe(0)
-  for (let i = 0; i < 5; i++) await page.touchscreen.tap(180, 350)
+  for (let i = 0; i < 5; i++) await pressSpin(page)
   await tapCorners(page)
   await complete(page, 1)
   const last = (await state(page)).rotation
@@ -153,24 +281,26 @@ test('interrupt, reload, tap storm, swipe and lock after final', async ({ page }
   await page.mouse.down()
   await page.mouse.move(270, 302, { steps: 3 })
   await page.mouse.up()
+  expect((await saved(page)).pending).toBeNull()
+  await pressSpin(page)
   await complete(page, 2)
   await tapCorners(page)
   await page.getByText('Smart Timer', { exact: true }).first().click()
   page.on('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: 'Emergency Force Next Spin' }).click()
   await page.getByText('Save and Return').click()
-  await page.touchscreen.tap(120, 200)
+  await pressSpin(page)
   await complete(page, 3)
   await page.reload()
   await expect(page.locator(stage)).toBeVisible()
-  await page.touchscreen.tap(120, 200)
+  await pressSpin(page)
   expect((await saved(page)).pending).toBeNull()
   expect(await state(page)).toMatchObject({ completed: true, last: 0, rotation: 0 })
   await page.goto('about:blank')
   await ready(page)
   expect((await saved(page)).session.id).not.toBe(id)
   expect(await state(page)).toMatchObject({ spins: 0, completed: false, last: null })
-  await page.touchscreen.tap(120, 200)
+  await pressSpin(page)
   await complete(page, 1)
 })
 
@@ -190,13 +320,13 @@ test('disabled and enabled multi-finger actions never generate a stray spin', as
     resetGesture: true,
     resetHold: 2,
   })
-  await page.touchscreen.tap(100, 200)
+  await pressSpin(page)
   await complete(page, 1)
   const first = await state(page)
   await fingers(page, 2)
   await fingers(page, 2)
   expect((await state(page)).repeat).toBe(true)
-  await page.touchscreen.tap(100, 200)
+  await pressSpin(page)
   await complete(page, 2)
   expect((await state(page)).last).toBe(first.last)
   await fingers(page, 3)
@@ -222,15 +352,15 @@ test('complete routine with strictly timed reveal after one early spin', async (
     offset: 1.5,
   })
   for (let i = 1; i <= 10; i++) {
-    await page.touchscreen.tap(150, 340)
+    await pressSpin(page)
     await complete(page, i)
     expect((await state(page)).last).not.toBe(3)
   }
-  await page.touchscreen.tap(150, 340)
+  await pressSpin(page)
   await complete(page, 11)
   expect((await state(page)).last).not.toBe(3)
   await page.waitForTimeout(3100)
-  await page.touchscreen.tap(150, 340)
+  await pressSpin(page)
   await complete(page, 12)
   expect(await state(page)).toMatchObject({ completed: true, last: 3 })
   expect(await page.locator(stage).evaluate((e) => (e as SVGSVGElement).style.transform)).toBe(
@@ -241,7 +371,6 @@ test('complete routine with strictly timed reveal after one early spin', async (
 test('SPIN works on its own and reveals after two uninterrupted empty spins', async ({ page }) => {
   await ready(page)
   await configure(page, {
-    tap: false,
     axis: 4,
     maxExtras: 0,
     minTime: 0.3,
@@ -287,7 +416,7 @@ test('offline relaunch keeps saved settings and starts with zero spins', async (
   expect(manifest.data).toMatchObject({
     start_url: '/magic-arrow/',
     scope: '/magic-arrow/',
-    display: 'standalone',
+    display: 'fullscreen',
     orientation: 'portrait',
   })
   expect(manifest.data.icons.map((i: { sizes: string }) => i.sizes)).toEqual([
@@ -301,7 +430,7 @@ test('offline relaunch keeps saved settings and starts with zero spins', async (
   await page.getByText('Dark', { exact: true }).click()
   page.on('dialog', (dialog) => dialog.accept())
   await page.getByText('Save and Return').click()
-  await page.touchscreen.tap(100, 150)
+  await pressSpin(page)
   await complete(page, 1)
   const previous = await saved(page)
   expect(previous.config).toMatchObject({ axis: 2, background: '#111111' })
@@ -316,7 +445,7 @@ test('offline relaunch keeps saved settings and starts with zero spins', async (
   expect(fresh.session.current).toMatchObject({ spins: 0, completed: false, index: 0, idle: 0 })
   expect(fresh.session.current.plan).not.toContain(2)
   await expect(reopened.locator('.stage')).toHaveCSS('background-color', 'rgb(17, 17, 17)')
-  await reopened.touchscreen.tap(100, 150)
+  await pressSpin(reopened)
   await complete(reopened, 1)
   await tapCorners(reopened)
   await expect(reopened.getByText('Offline ready')).toBeVisible()
@@ -324,7 +453,7 @@ test('offline relaunch keeps saved settings and starts with zero spins', async (
 
 test('appearance, random mode and resume leave the controlled routine intact', async ({ page }) => {
   await ready(page)
-  await page.touchscreen.tap(170, 330)
+  await pressSpin(page)
   await complete(page, 1)
   await tapCorners(page)
   const session = (await saved(page)).session
@@ -335,7 +464,7 @@ test('appearance, random mode and resume leave the controlled routine intact', a
   await page.getByText('Save and Return').click()
   await expect(page.locator('.stage')).toHaveCSS('background-color', 'rgb(17, 17, 17)')
   await expect(page.locator('path')).toHaveCSS('fill', 'rgb(255, 255, 255)')
-  await page.touchscreen.tap(160, 300)
+  await pressSpin(page)
   await expect.poll(async () => (await saved(page)).randomAxis).not.toBeNull()
   expect((await saved(page)).session).toEqual(session)
   await tapCorners(page)
@@ -349,11 +478,11 @@ test('simulated freeze cancels a pending spin and restores the last committed or
   page,
 }) => {
   await ready(page)
-  await page.touchscreen.tap(180, 350)
+  await pressSpin(page)
   await complete(page, 1)
   const before = await state(page)
   await page.waitForTimeout(300)
-  await page.touchscreen.tap(180, 350)
+  await pressSpin(page)
   expect((await saved(page)).pending).not.toBeNull()
   await page.evaluate(() => document.dispatchEvent(new Event('freeze')))
   expect((await saved(page)).pending).toBeNull()
@@ -366,6 +495,6 @@ test('simulated freeze cancels a pending spin and restores the last committed or
     counts: before.counts,
   })
   expect((await state(page)).idle).toBeLessThan(1800)
-  await page.touchscreen.tap(180, 350)
+  await pressSpin(page)
   await complete(page, 2)
 })
