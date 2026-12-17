@@ -1,0 +1,386 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f3f5f6;
+  color: #172528;
+  font:
+    16px/1.45 system-ui,
+    sans-serif;
+}
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  forced-color-adjust: none;
+}
+.surface,
+.preview {
+  display: grid;
+  place-items: center;
+  container-type: size;
+  pointer-events: none;
+}
+.surface {
+  width: 100%;
+  height: 100%;
+}
+.arrow {
+  display: block;
+  aspect-ratio: 1;
+  transform-origin: 50% 50%;
+  transform-box: view-box;
+  pointer-events: none;
+}
+.stage .arrow {
+  will-change: transform;
+}
+
+.panel {
+  --accent: #05675e;
+  --border: #dfe6e7;
+  --muted: #53656a;
+  margin: auto;
+  max-width: 560px;
+  padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0
+    max(14px, env(safe-area-inset-left));
+  font-size: 15px;
+  accent-color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: clamp(21px, 6vw, 26px);
+  letter-spacing: -0.04em;
+  line-height: 1.16;
+}
+h2 {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  font-weight: 640;
+}
+h3 {
+  font-size: 14px;
+  margin: 18px 0 8px;
+}
+p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+header,
+.status,
+summary,
+.row,
+.slider span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+header {
+  margin: 0 3px 10px;
+}
+.status {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0 5px 18px;
+}
+.status span:first-child,
+output,
+strong {
+  color: var(--accent);
+  font-weight: 650;
+}
+details,
+section {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  margin-bottom: 10px;
+}
+summary {
+  cursor: pointer;
+  padding: 17px 16px;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary:after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid #5c7276;
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(45deg);
+  margin: 0 4px 4px 6px;
+}
+details[open] summary:after {
+  transform: rotate(225deg);
+  margin: 4px 4px 0 6px;
+}
+summary small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+}
+.content {
+  padding: 0 16px 16px;
+}
+.row {
+  min-height: 49px;
+  font-size: 15px;
+}
+.row + .row {
+  border-top: 1px solid #edf1f2;
+}
+button,
+select {
+  color: #203538;
+  background: #eef3f4;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font: 600 14px/1.25 system-ui;
+  border-radius: 11px;
+  min-height: 44px;
+  padding: 10px 12px;
+}
+button:active {
+  background: #dae7e6;
+}
+button:disabled,
+input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.link {
+  color: var(--accent);
+  background: none;
+  padding-right: 0;
+}
+.danger,
+.warning {
+  color: #ae352b;
+}
+.primary,
+.wide {
+  width: 100%;
+}
+.primary,
+button[aria-pressed='true'] {
+  background: var(--accent);
+  color: white;
+}
+.primary {
+  min-height: 52px;
+  font-size: 16px;
+  border-radius: 14px;
+}
+.options,
+.grid {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 7px;
+  margin-top: 10px;
+}
+.options button {
+  padding-inline: 5px;
+}
+.three,
+.grid {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, 1fr);
+}
+.stack {
+  display: grid;
+  gap: 8px;
+}
+.stack p {
+  margin-top: -6px;
+}
+footer {
+  position: sticky;
+  bottom: 0;
+  background: #f3f5f6;
+  padding: 10px 0 max(14px, env(safe-area-inset-bottom));
+  z-index: 1;
+}
+footer p {
+  text-align: center;
+  margin-bottom: 6px;
+}
+.slider {
+  display: block;
+  padding-top: 10px;
+}
+.slider span {
+  font-size: 14px;
+}
+input[type='range'] {
+  margin: 0;
+  width: 100%;
+  height: 34px;
+  display: block;
+  cursor: pointer;
+}
+input[type='checkbox'] {
+  margin: 0;
+  appearance: none;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 26px;
+  border-radius: 16px;
+  background: #c4cfd1;
+  cursor: pointer;
+  padding: 3px;
+}
+input[type='checkbox']:checked {
+  background: var(--accent);
+}
+input[type='checkbox']:before {
+  content: '';
+  display: block;
+  border-radius: 50%;
+  height: 20px;
+  width: 20px;
+  background: white;
+}
+input[type='checkbox']:checked:before {
+  transform: translateX(18px);
+}
+input[type='color'] {
+  vertical-align: middle;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+  width: 38px;
+  height: 38px;
+}
+.sample {
+  height: 180px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.dial {
+  position: relative;
+  width: min(100%, 278px);
+  aspect-ratio: 1;
+  margin: 4px auto 14px;
+}
+.dial button,
+.dial span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  width: 15%;
+  height: 15%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.diameter {
+  position: absolute;
+  left: calc(50% - 1.5px);
+  top: 9%;
+  width: 3px;
+  height: 82%;
+  background: var(--accent);
+}
+.tool {
+  padding-bottom: 30px;
+}
+section {
+  padding: 16px;
+}
+.guide {
+  width: min(100%, 350px);
+  margin: 12px auto 18px;
+}
+.guide i {
+  position: absolute;
+  background: #78908e;
+  width: 1px;
+  height: 40%;
+  top: 10%;
+  left: 50%;
+  transform-origin: bottom;
+}
+.guide span {
+  width: 10%;
+  height: 10%;
+}
+.inset {
+  position: absolute;
+  inset: 19%;
+  border-radius: 50%;
+}
+.center,
+.practice + .primary + .options + p {
+  margin: 14px 0;
+}
+.center {
+  text-align: center;
+}
+.gone {
+  color: #8a999b;
+  text-decoration: line-through;
+}
+.protected {
+  background: var(--accent);
+  color: white;
+}
+.grid span {
+  background: #f3f6f6;
+  border-radius: 8px;
+  text-align: center;
+  padding: 7px;
+  font-size: 14px;
+}
+@media (max-height: 670px) {
+  .dial:not(.guide) {
+    width: 222px;
+  }
+  .sample {
+    height: 125px;
+  }
+}
+@media (max-width: 350px) {
+  .panel {
+    padding-inline: 8px;
+  }
+  .content,
+  section {
+    padding-inline: 10px;
+  }
+  .options {
+    gap: 4px;
+  }
+  button,
+  select,
+  .row {
+    font-size: 13px;
+  }
+}

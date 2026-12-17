@@ -1,0 +1,66 @@
+# Arrow Spinner
+
+[Open Arrow Spinner](https://rudrapatel3504.github.io/magic-arrow/) · [Performer guide](PERFORMER_GUIDE.md) · [Deployment runs](https://github.com/rudrapatel3504/magic-arrow/actions)
+
+A mobile-first, offline double-headed spinner for a close-up card routine. The screen contains one SVG arrow on a solid background. Tap or swipe anywhere away from the corners to spin. Read the performer guide before using the default controlled mode. For an unrestricted spinner, enable **Genuine Random Mode** in settings.
+
+## Install on Android
+
+1. Open [the live app](https://rudrapatel3504.github.io/magic-arrow/) in a normal Chrome tab with internet access.
+2. Open Chrome's **⋮** menu. Choose **Install and create shortcut → Install**. Some versions show **Add to Home screen → Install** or **Install app**. Follow the [Chrome installation instructions](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=en).
+3. Launch **Spinner** from the home screen. Keep it online until **Offline ready** appears in performer settings. Open settings with three quick taps in the top-left corner followed by two in the bottom-right within four seconds.
+4. Close the app, switch on airplane mode and reopen it. Rehearse in **Performance → Practice Mode**. Return with **Back**, then **Save and Return**.
+
+The first load needs HTTPS and a connection. The service worker caches the app shell, code, styles, manifest, SVG and PNG icons. Sounds are generated on demand with Web Audio. Updates wait until all windows using the old version close. Close other tabs of the app before a performance.
+
+## Local setup
+
+Use Node.js 24 and npm. From a terminal run
+
+```sh
+git clone https://github.com/rudrapatel3504/magic-arrow.git
+cd magic-arrow
+npm ci
+npm run dev
+```
+
+Open [the development server](http://localhost:5173/magic-arrow/) or follow the URL Vite prints. Only a production build registers the service worker. For local PWA checks, run `npm run build`, then `npm run preview` and open the localhost URL with the trailing `/magic-arrow/`. Plain HTTP on a LAN address can prevent service workers, motion APIs and wake locks from working. Use the deployed HTTPS URL on a phone.
+
+## Verification
+
+```sh
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium --only-shell
+npm run test:e2e
+```
+
+The browser suite starts its own preview server on port 47137. Set `SPINNER_URL` to the deployed URL with the trailing slash to test a live build. It uses isolated browser contexts. Screenshots and failure traces are written under `test-results/`. Run `npm run icons` after changing the SVG icon, using the same Playwright installation.
+
+## Structure
+
+| Path | Responsibility |
+| --- | --- |
+| `src/engine/` | Strict TypeScript configuration, randomized plans, monotonic clock, state transitions and rotation keyframes |
+| `src/components/` | React arrow, performer settings, rehearsal and alignment |
+| `src/hooks/` | Pointer gestures, Web Animations API, optional device features |
+| `src/storage.ts` | Validated, versioned local snapshots and interrupted-spin rollback |
+| `src/App.tsx`, `src/main.tsx`, `src/styles.css` | Performance view, lifecycle, service worker registration and CSS |
+| `public/icons/`, `scripts/` | Install icons and generation script |
+| `tests/unit/`, `tests/e2e/` | Vitest rules and Playwright browser checks |
+| `vite.config.ts` | Vite, manifest and Workbox precache via vite-plugin-pwa |
+| `.github/workflows/deploy.yml` | Automated checks and Pages publishing |
+
+## Publishing
+
+Set the repository's **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. Push to `main` or use **Run workflow**. The workflow installs locked dependencies, type-checks, runs unit tests, builds the PWA, runs browser tests, then publishes only `dist/`. For a renamed repository, adjust the Vite base path, test URLs and documentation together. See [GitHub's custom Pages workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
+
+## Compatibility and troubleshooting
+
+- Android Chrome is the target. Modern desktop Chromium also supports mouse input. Browser menus, installation prompts, orientation locking, vibration, fullscreen, motion and wake lock vary by device. Power saving or permission settings can override these features.
+- If installation is missing, open the live HTTPS app directly in Chrome outside Incognito or an embedded browser. Check whether Spinner is already installed. Wait for the initial download, interact with the page and try Chrome's menu again.
+- If the app won't reopen offline, reconnect and wait for **Offline ready**. Close all app tabs and relaunch. Clearing browser data or storage eviction can remove offline assets and the saved routine.
+- If the arrow stops responding, check for a completed routine, unused cooldown, disabled input, or a final pause that is still too short. See the guide for recovery. Avoid using two copies of the app simultaneously because they share local storage.
+- Settings and performance data stay on the device. No login, analytics, remote fonts, camera, external APIs or application backend are used. The hidden gesture is for discretion. Anyone inspecting the public code or local storage can discover the controls.
+- Browser emulation cannot verify a particular phone's touch handling, home-screen installation, motion sensors, lock screen or power policy. Test these on the actual phone before performing.
