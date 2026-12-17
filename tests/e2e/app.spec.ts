@@ -193,7 +193,65 @@ test.describe('OnePlus 12R display proportions', () => {
   })
 })
 
-test('older standalone installs request hidden navigation on first button press', async ({
+test('dark mode sets the launch canvas before the React bundle loads', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'arrow-spinner:local',
+      JSON.stringify({ version: 3, config: { background: '#111111', ink: '#ffffff' } }),
+    )
+  })
+  await page.route('**/assets/*.js', (route) => route.abort())
+  await page.goto('./')
+  await expect(page.locator('#root')).toBeEmpty()
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(17, 17, 17)')
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#111111')
+})
+
+test('installed fullscreen repairs stale Android insets on launch without a tap', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = window.matchMedia.bind(window)
+    window.matchMedia = (query) => {
+      const media = original(query)
+      if (query.includes('display-mode: fullscreen'))
+        Object.defineProperty(media, 'matches', { value: true })
+      return media
+    }
+    Object.defineProperty(screen, 'height', { get: () => window.innerHeight + 28 })
+    localStorage.setItem(
+      'arrow-spinner:local',
+      JSON.stringify({ version: 3, config: { background: '#111111', ink: '#ffffff' } }),
+    )
+    const observe = new MutationObserver((records) => {
+      for (const r of records) {
+        if (
+          r.target instanceof HTMLMetaElement &&
+          r.target.name === 'viewport' &&
+          r.oldValue?.includes('viewport-fit=auto')
+        ) {
+          document.documentElement.dataset.insetRefreshed = 'yes'
+        }
+      }
+    })
+    observe.observe(document, {
+      attributes: true,
+      subtree: true,
+      attributeOldValue: true,
+      attributeFilter: ['content'],
+    })
+  })
+  await ready(page)
+  await expect(page.locator('html')).toHaveAttribute('data-inset-refreshed', 'yes')
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+    'content',
+    /viewport-fit=cover/,
+  )
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark')
+  expect((await state(page)).spins).toBe(0)
+})
+
+test('older installs request fullscreen at startup and retry once if Android requires a tap', async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -207,15 +265,20 @@ test('older standalone installs request hidden navigation on first button press'
     Object.defineProperty(document, 'fullscreenEnabled', { value: true })
     Element.prototype.requestFullscreen = async (options) => {
       document.documentElement.dataset.navigation = options?.navigationUI
+      const root = document.documentElement
+      root.dataset.attempts = String(Number(root.dataset.attempts || 0) + 1)
       throw new Error('Simulated platform refusal')
     }
   })
   await ready(page)
-  await page.touchscreen.tap(80, 300)
-  expect(await page.locator('html').getAttribute('data-navigation')).toBeNull()
-  await pressSpin(page)
   await expect(page.locator('html')).toHaveAttribute('data-navigation', 'hide')
+  await expect(page.locator('html')).toHaveAttribute('data-attempts', '1')
+  await page.touchscreen.tap(80, 300)
+  await expect(page.locator('html')).toHaveAttribute('data-attempts', '2')
+  expect((await state(page)).spins).toBe(0)
+  await pressSpin(page)
   await complete(page, 1)
+  await expect(page.locator('html')).toHaveAttribute('data-attempts', '2')
 })
 
 test('corner sequence, customization, recovery and practice isolation', async ({ page }, info) => {
@@ -417,6 +480,9 @@ test('offline relaunch keeps saved settings and starts with zero spins', async (
     start_url: '/magic-arrow/',
     scope: '/magic-arrow/',
     display: 'fullscreen',
+    display_override: ['fullscreen'],
+    background_color: '#111111',
+    theme_color: '#111111',
     orientation: 'portrait',
   })
   expect(manifest.data.icons.map((i: { sizes: string }) => i.sizes)).toEqual([

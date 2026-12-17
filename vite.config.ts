@@ -20,9 +20,11 @@ export default defineConfig({
         launch_handler: { client_mode: 'navigate-existing' },
         scope: base,
         display: 'fullscreen',
+        display_override: ['fullscreen'],
         orientation: 'portrait',
-        background_color: '#ffffff',
-        theme_color: '#ffffff',
+        // Android can retain these native launch colors until the WebAPK updates.
+        background_color: '#111111',
+        theme_color: '#111111',
         prefer_related_applications: false,
         icons: [
           { src: 'icons/192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useReducer } from 'react'
 import { Arrow } from './components/Arrow'
 import { Settings } from './components/Settings'
-import { installedTouch, showFullscreen, useAwake } from './hooks/device'
+import { useAwake, useLaunchDisplay } from './hooks/device'
 import { useGestures } from './hooks/gestures'
 import { useSpin } from './hooks/useSpin'
 import { loadGame, persist } from './storage'
@@ -16,16 +16,10 @@ export function App() {
     redraw()
   }, [])
   const { ref, spin } = useSpin(game, changed)
-  const firstPress = useRef(true)
-  function pressSpin() {
-    // Older Android installations may still be using the standalone manifest.
-    if (firstPress.current && installedTouch) showFullscreen(true)
-    firstPress.current = false
-    spin()
-  }
-  const { handlers, touching } = useGestures(game, pressSpin, changed)
+  const { handlers, touching } = useGestures(game, spin, changed)
   const c = game.config
   useAwake(c.awake)
+  useLaunchDisplay()
   useEffect(() => {
     const recover = () => {
       if (location.hash !== '#recover' || !game.open()) return
@@ -41,6 +35,9 @@ export function App() {
   useLayoutEffect(() => {
     const background = game.settings ? '#f3f5f6' : c.background
     document.documentElement.style.backgroundColor = background
+    const rgb = parseInt(background.slice(1), 16)
+    const brightness = 299 * (rgb >> 16) + 587 * ((rgb >> 8) & 255) + 114 * (rgb & 255)
+    document.documentElement.style.colorScheme = brightness < 128000 ? 'dark' : 'light'
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', background)
   }, [c.background, game.settings])
   if (game.settings) return <Settings game={game} changed={changed} />
@@ -60,7 +57,7 @@ export function App() {
           onClick={(event) => {
             // Pointer taps go through the shared gesture guard. Keyboard and
             // assistive clicks have no pointer sequence.
-            if (event.detail === 0 && !touching()) pressSpin()
+            if (event.detail === 0 && !touching()) spin()
           }}
         >
           SPIN

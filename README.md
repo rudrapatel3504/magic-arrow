@@ -13,7 +13,9 @@ A mobile-first, offline double-headed spinner for a close-up card routine. Only 
 
 The first load needs HTTPS and a connection. The service worker caches the app shell, code, styles, manifest, SVG and PNG icons. Sounds are generated on demand with Web Audio. Updates wait until all windows using the old version close. Close other tabs of the app before a performance.
 
-Launch from the home-screen icon for fullscreen. On older installs the app also requests fullscreen on the first **SPIN** press or when saving settings. To pick up a new release, open it online, fully close all copies and launch it again. [Chrome can update the Android app manifest separately](https://web.dev/articles/manifest-updates#updates_on_chrome_for_android).
+Launch from the home-screen icon for fullscreen. The Android launch screen uses a dark background. The page applies your saved color before loading the spinner. The installed app checks the available screen height at launch and when returning to the foreground.
+
+To pick up a new release, open it online, fully close all copies and launch it again. [Chrome updates the Android installation separately](https://web.dev/articles/manifest-updates#updates_on_chrome_for_android). If an older installation still shows system bars, leave the phone charging on Wi-Fi with the app closed so Chrome can update it. If Android requires a gesture, tap a blank part of the screen once to request fullscreen without spinning. Opening settings is unnecessary.
 
 Each fresh launch keeps your last saved settings and starts a new sequence at zero spins, even offline. Refreshing the same tab or switching away and returning preserves the current performance. If your phone resumes an existing window, use **Start New Performance** or fully close and reopen the app for a fresh routine.
 
