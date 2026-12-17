@@ -10,7 +10,7 @@ Use this utility for a consensual close-up magic performance. Rehearse once in a
 2. Put the two identical copies of the selected card opposite each other. The other ten cards occupy the remaining positions.
 3. Open [Arrow Spinner](https://rudrapatel3504.github.io/magic-arrow/). With the arrow still, tap **top-left three times**, then **bottom-right twice**, completing all five taps **within four seconds**. Aim about a fingertip inside both edges, clear of the phone's navigation controls. If a tap misses, start again at the top left immediately.
 4. Under **Force position**, tap either duplicate's clock number or the matching pair. Positions 12 and 6 are the default. Open **Performance → Calibration Mode** if needed. Adjust by 0.5° or 5°, use **0°** to reset, then select **Save calibration**. The offset applies to every pair.
-5. Check that **Smart Timer** is on and **Genuine Random Mode** is off. Choose **Performance → Start New Performance** and confirm. This saves the current settings and creates a fresh sequence. **Save and Return** resumes an existing routine unless you changed the protected pair or randomization rules, which require a fresh start.
+5. Check that **Smart Timer** is on and **Genuine Random Mode** is off. Tap **Save and Return**. Every save starts a fresh sequence at zero spins, even if you made no changes. To keep a routine in progress, tap **Close** instead.
 
 ## Run the routine
 
@@ -27,7 +27,9 @@ The app assumes one card is removed after each applicable spin. It cannot see or
 
 ### The reveal
 
-With the default timer, **wait a full 11 seconds** from the end of the last spin for a comfortable margin. Exactly 10 seconds is insufficient. The next accepted spin lands on the protected pair. Invite a free choice of which copy to remove, then reveal the remaining card. The arrow stays in place until you reset, undo or relaunch.
+With the default timer, **wait a full 11 seconds** from the end of the last spin for a comfortable margin. Exactly 10 seconds is insufficient. The next accepted spin lands on the protected pair. Invite a free choice of which copy to remove, then reveal the remaining card.
+
+**After the reveal**, the arrow stays on the duplicates until someone presses **SPIN** again. Each subsequent press gives all six pairs an equal chance, including the pair just shown. This automatic switch leaves your saved settings unchanged. Tap **Save and Return** to start the next routine.
 
 - Early pauses cannot trigger a reveal before every ordinary pair has appeared twice. A completed spin restarts the delay. Animation, settings and background time are excluded. The app never initiates the reveal on its own.
 - **If the spectator keeps spinning**, the next two spins point to different empty pairs. The third spin lands on the duplicates. Only completed spins after the final ordinary removal count toward these two. No cards are removed for those empty hits.
@@ -42,18 +44,18 @@ Use **Secret controls** to change tap counts and timeout or to enable individual
 | Gesture when enabled | Effect |
 | --- | --- |
 | Hold two fingers still for 2 seconds | Arm the protected pair for the next accepted spin, even before elimination. Release, then spin separately. |
-| Tap with three fingers | Undo the most recent spin, restoring the prior orientation, counts, sequence and active idle time. Put the removed card back yourself. |
+| Tap with three fingers | Undo the most recent controlled spin, restoring the prior orientation, counts, sequence and active idle time. After the reveal, this undoes the reveal even if someone has spun randomly since. Put the removed card back yourself. |
 | Double-tap with two fingers | Request the previous ordinary pair again if its count and the optional budget permit. A ready reveal takes priority. |
 | Hold three fingers still for 3 seconds | Start a fresh routine once, keeping the saved pair and settings. Restore all twelve cards. |
 
-**Emergency Force Next Spin** in settings requires confirmation. Use **Cancel Emergency Force** before returning if you armed it by mistake. Undo clears pending overrides. The two hold durations are adjustable.
+**Emergency Force Next Spin** in settings requires confirmation. Tap **Close** to keep the force armed. **Save and Return** clears the force and all spin progress. Use **Cancel Emergency Force** if you armed it by mistake. Undo clears pending overrides. The two hold durations are adjustable.
 
 ## Reset, resume and practice
 
 - **Reset Current Performance** clears progress and generates a new routine using saved settings. **Start New Performance** also applies your edits and leaves random mode. Confirm before proceeding. Restore the table before the next spin.
-- **Resume Current Performance** returns to the current session, including a finished one. It leaves random mode and prompts before discarding unsaved edits. The normal **Close** control preserves the saved mode.
+- **Resume Current Performance** turns off the manual random setting and resumes the current session. A finished routine continues with random spins until you reset it. **Close** preserves your saved mode and progress. Both controls ask before discarding unsaved edits.
 - A same-tab refresh or a brief switch to another app keeps the routine. If Android brings back the same window and you want a new sequence, fully close the app and reopen it or use **Start New Performance**.
-- **Genuine Random Mode** gives each of the six pairs the same chance on every spin. Repeats are possible. The saved routine stays paused with its own arrow and timer.
+- Enable **Genuine Random Mode** and save if you want unrestricted spins from the start, including on future launches. Turn it off and save to return to controlled performances.
 - **Practice Mode** uses a separate routine with the draft settings. Crossed numbers represent virtual removals. Practice picks an end automatically. **Simulate pause** advances the active wait without bypassing elimination. **Back** discards practice. Confirm your actual settings with **Save and Return**.
 - If you forget the corner sequence, open [the recovery link](https://rudrapatel3504.github.io/magic-arrow/#recover) in the same Chrome profile. It resets only the two tap counts and timeout and opens settings. Close other copies first. The default gesture works again. An uninstalled or cleared app may have no saved routine to restore.
 

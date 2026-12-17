@@ -32,7 +32,6 @@ export type Phase =
   | 'ELIMINATION'
   | 'FINAL_ELIGIBLE'
   | 'FINAL_SPINNING'
-  | 'COMPLETED'
   | 'SETTINGS'
   | 'RANDOM_MODE'
   | 'PRACTICE'
@@ -129,11 +128,16 @@ export class Machine {
   get current() {
     return this.session.current
   }
+  // The automatic switch belongs to this routine only. Never persist it as
+  // the performer's preference for the next routine.
+  get randomMode() {
+    return this.config.random || this.current.completed
+  }
   get rotation() {
-    return (
-      (this.config.random ? (this.randomAxis ?? 0) * 30 : this.current.rotation) +
-      this.config.offset
-    )
+    // Keep the reveal visible until the first unrestricted spin actually lands.
+    const angle =
+      this.randomMode && this.randomAxis !== null ? this.randomAxis * 30 : this.current.rotation
+    return angle + this.config.offset
   }
   get idle() {
     return this.clock.read()
@@ -141,8 +145,7 @@ export class Machine {
   get eligible() {
     const s = this.current
     return (
-      !this.config.random &&
-      !s.completed &&
+      !this.randomMode &&
       !this.pending &&
       (s.armed ||
         (cardsLeft(s, this.config.axis) === 0 &&
@@ -153,25 +156,17 @@ export class Machine {
   get phase(): Phase {
     if (this.settings) return 'SETTINGS'
     if (this.pending) return this.pending.kind === 'final' ? 'FINAL_SPINNING' : 'SPINNING'
-    if (this.config.random) return 'RANDOM_MODE'
-    if (this.current.completed) return 'COMPLETED'
+    if (this.randomMode) return 'RANDOM_MODE'
     if (this.eligible) return 'FINAL_ELIGIBLE'
     if (this.practice) return 'PRACTICE'
     return this.current.spins ? 'ELIMINATION' : 'IDLE'
   }
 
   private pauseClock() {
-    if (!this.config.random) this.current.idle = this.clock.pause()
+    if (!this.randomMode) this.current.idle = this.clock.pause()
   }
   private resumeClock() {
-    if (
-      this.active &&
-      !this.settings &&
-      !this.pending &&
-      !this.config.random &&
-      this.current.spins &&
-      !this.current.completed
-    )
+    if (this.active && !this.settings && !this.pending && !this.randomMode && this.current.spins)
       this.clock.resume(this.current.idle)
   }
   setVisible(visible: boolean) {
@@ -200,6 +195,7 @@ export class Machine {
     this.clock.pause()
     this.clock = new IdleClock(this.now)
     this.session = fresh(config, this.rand)
+    this.randomAxis = null
     this.lastStop = -Infinity
   }
   simulateDelay() {
@@ -207,7 +203,7 @@ export class Machine {
       this.clock.resume(this.config.delay * 1000 + 1)
   }
   arm(on: boolean) {
-    if (this.pending || this.current.completed || this.config.random) return false
+    if (this.pending || this.randomMode) return false
     this.current.armed = on
     this.current.repeat = false
     return true
@@ -215,7 +211,7 @@ export class Machine {
   repeat() {
     if (
       this.pending ||
-      this.config.random ||
+      this.randomMode ||
       this.current.armed ||
       !repeatedPlan(this.current, this.config)
     )
@@ -227,6 +223,7 @@ export class Machine {
     if (this.pending || this.config.random || !this.session.previous) return false
     this.session.current = { ...this.session.previous, armed: false, repeat: false }
     this.session.previous = null
+    this.randomAxis = null
     this.clock = new IdleClock(this.now)
     this.lastStop = -Infinity
     this.resumeClock()
@@ -236,8 +233,7 @@ export class Machine {
   private choose(): Transaction | null {
     const s = this.current,
       c = this.config
-    if (c.random) return { axis: this.rand(6) as Axis, kind: 'random', plan: [] }
-    if (s.completed) return null
+    if (this.randomMode) return { axis: axes[this.rand(axes.length)], kind: 'random', plan: [] }
     if (this.eligible) return { axis: c.axis, kind: 'final', plan: s.plan }
     let plan = (s.repeat && repeatedPlan(s, c)) || s.plan
     if (s.index === plan.length) {
@@ -275,7 +271,10 @@ export class Machine {
     const before = this.current
     const counts = [...before.counts]
     const final = tx.kind === 'final'
-    if (!final) counts[tx.axis]++
+    if (final) {
+      this.randomAxis = null
+      this.clock = new IdleClock(this.now)
+    } else counts[tx.axis]++
     this.session.previous = before
     this.session.current = {
       plan: tx.plan,

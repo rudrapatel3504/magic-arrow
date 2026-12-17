@@ -115,7 +115,7 @@ describe('local recovery', () => {
     const record = JSON.stringify(game.save())
     const restored = restore(record, record)
     expect(restored.rotation).toBe(115)
-    expect(restored.begin()).toBeNull()
+    expect(restored.phase).toBe('RANDOM_MODE')
     expect(restored.undo()).toBe(true)
     expect(restored.rotation).toBe(angle)
   })

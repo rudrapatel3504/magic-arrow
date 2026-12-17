@@ -56,20 +56,20 @@ export function Settings({ game, changed }: { game: Machine; changed: () => void
   }, [])
   const patch = (delta: Partial<Config>) => set((old) => ({ ...old, ...delta }))
   const change = rulesChanged(c, game.config)
-  function finish(fresh = false) {
+  function finish(startControlled = false) {
     if (c.ink === c.background) {
       alert('Pick different arrow and background colors.')
       return
     }
     if (
-      (fresh || change) &&
+      (startControlled || change) &&
       !confirm(
         'Start a new performance with these settings? The current sequence and undo history will be cleared.',
       )
     )
       return
     showFullscreen(installedTouch || c.fullscreen)
-    game.close(normalize(fresh ? { ...c, random: false } : c), fresh)
+    game.close(normalize(startControlled ? { ...c, random: false } : c), true)
     changed()
   }
   function cancel(resume = false) {
@@ -159,7 +159,7 @@ export function Settings({ game, changed }: { game: Machine; changed: () => void
   const mode = c.random
     ? 'Random'
     : s.completed
-      ? 'Completed'
+      ? 'Random after reveal'
       : s.armed
         ? 'Force armed'
         : 'Performance'
@@ -307,17 +307,23 @@ export function Settings({ game, changed }: { game: Machine; changed: () => void
           <button
             disabled={!game.session.previous || game.config.random}
             onClick={() => {
-              if (confirm('Undo the last spin? Restore the physical card as well.')) {
+              const prompt = s.completed
+                ? 'Undo the reveal and return to the previous controlled spin?'
+                : 'Undo the last spin? Restore the physical card as well.'
+              if (confirm(prompt)) {
                 game.undo()
                 changed()
               }
             }}
           >
-            Undo Last Spin
+            {s.completed ? 'Undo Reveal' : 'Undo Last Spin'}
           </button>
           {emergency()}
           {toggle('random', 'Genuine Random Mode')}
-          <p>Random mode pauses the saved routine. All six pairs are equally likely.</p>
+          <p>
+            Enable this to start in random mode. After a reveal, spins automatically become random
+            until the next reset.
+          </p>
           <button onClick={() => openTool('practice')}>Practice Mode</button>
           <button onClick={() => openTool('calibration')}>Calibration Mode</button>
           <button
@@ -348,7 +354,11 @@ export function Settings({ game, changed }: { game: Machine; changed: () => void
         {toggle('privateHaptic', 'Vibrate on secret actions')}
       </Group>
       <footer>
-        {change && <p>Saving will start a new performance.</p>}
+        <p>
+          {s.armed
+            ? 'Close to keep the force. Saving resets all spins and clears the force.'
+            : 'Saving resets all spins. Close keeps your progress.'}
+        </p>
         <button className="primary" onClick={() => finish()}>
           Save and Return
         </button>

@@ -148,7 +148,7 @@ export function Practice({ cfg, close }: { cfg: Config; close: () => void }) {
             <Arrow arrowRef={ref} cfg={cfg} angle={game.rotation} />
           </div>
         </div>
-        <button className="primary" disabled={busy || s.completed} onClick={spin}>
+        <button className="primary" disabled={busy} onClick={spin}>
           Spin
         </button>
         <div className="options">
@@ -221,7 +221,8 @@ export function Practice({ cfg, close }: { cfg: Config; close: () => void }) {
         </div>
         <p>
           After the last ordinary removal, two spins can point to empty spots. The third reveals the
-          pair. With Smart Timer on, a long pause reveals it on the next spin instead.
+          pair. With Smart Timer on, a long pause reveals it on the next spin instead. All later
+          spins are random.
         </p>
       </section>
     </Tool>

@@ -17,7 +17,9 @@ Launch from the home-screen icon for fullscreen. The Android launch screen uses 
 
 To pick up a new release, open it online, fully close all copies and launch it again. [Chrome updates the Android installation separately](https://web.dev/articles/manifest-updates#updates_on_chrome_for_android). If an older installation still shows system bars, leave the phone charging on Wi-Fi with the app closed so Chrome can update it. If Android requires a gesture, tap a blank part of the screen once to request fullscreen without spinning. Opening settings is unnecessary.
 
-Each fresh launch keeps your last saved settings and starts a new sequence at zero spins, even offline. Refreshing the same tab or switching away and returning preserves the current performance. If your phone resumes an existing window, use **Start New Performance** or fully close and reopen the app for a fresh routine.
+Each fresh launch keeps your last saved settings and starts at zero spins, even offline. **Save and Return** also resets all spins every time, even if you made no changes. Use **Close** to keep your progress. Refreshing the same tab or switching away and returning preserves the current performance.
+
+After the final reveal, the arrow stays on the chosen pair until someone presses **SPIN**. Every further press chooses freely from all six pairs. This automatic switch to random spins lasts only for the current routine.
 
 ## Local setup
 
@@ -67,6 +69,6 @@ Set the repository's **Settings → Pages → Build and deployment → Source** 
 - Android Chrome is the target. Modern desktop Chromium also supports mouse input. Browser menus, installation prompts, orientation locking, vibration, fullscreen and wake lock vary by device. Power saving or permission settings can override these features.
 - If installation is missing, open the live HTTPS app directly in Chrome outside Incognito or an embedded browser. Check whether Spinner is already installed. Wait for the initial download, interact with the page and try Chrome's menu again.
 - If the app won't reopen offline, reconnect and wait for **Offline ready**. Close all app tabs and relaunch. Clearing browser data or storage eviction can remove offline assets and saved settings.
-- If the arrow stops responding, check for a completed routine or a spin still in progress. The normal cooldown is 250 ms. No long pause is required to keep spinning. See the guide for recovery.
+- Wait for the arrow to stop and the short cooldown to finish before pressing **SPIN** again. The default cooldown is 250 ms. No long pause is required to keep spinning.
 - Settings and performance data stay on the device. No login, analytics, remote fonts, camera, external APIs or application backend are used. The hidden gesture is for discretion. Anyone inspecting the public code or local storage can discover the controls.
 - Browser emulation cannot verify a particular phone's touch handling, home-screen installation, system bars, lock screen or power policy. Test these on the actual phone before performing.

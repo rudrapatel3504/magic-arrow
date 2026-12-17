@@ -93,8 +93,8 @@ describe('active idle time', () => {
     advance(0.1)
     expect(spin().kind).toBe('final')
     expect(game.current.last).toBe(0)
-    expect(game.phase).toBe('COMPLETED')
-    expect(game.begin()).toBeNull()
+    expect(game.phase).toBe('RANDOM_MODE')
+    expect(spin().kind).toBe('random')
   })
   it('excludes animation, hidden and settings time and preserves active portions on reload', () => {
     const { game, advance, spin } = fixture()
@@ -159,14 +159,64 @@ describe('active idle time', () => {
             expect(game.current.counts[result.axis]).toBe(3)
           }
           expect(spin()).toMatchObject({ kind: 'final', axis })
-          expect(game.begin()).toBeNull()
+          expect(game.phase).toBe('RANDOM_MODE')
           expect(game.undo()).toBe(true)
+          expect(game.randomMode).toBe(false)
           expect(spin().kind).toBe('final')
+          expect(spin().kind).toBe('random')
         }
   })
 })
 
 describe('transactions', () => {
+  it('holds the reveal and permits all six axes including repeats without changing the saved mode', () => {
+    let choice = 0
+    const game = new Machine(
+      { ...defaults, axis: 4, offset: 1.5, cooldown: 0 },
+      undefined,
+      () => 0,
+      (size) => choice % size,
+    )
+    game.arm(true)
+    const reveal = game.begin()!
+    expect(game.randomMode).toBe(false)
+    expect(game.phase).toBe('FINAL_SPINNING')
+    game.commit(reveal)
+    expect(game.phase).toBe('RANDOM_MODE')
+    expect(game.rotation).toBe(121.5)
+    expect(game.config.random).toBe(false)
+    expect(game.pending).toBeNull()
+    const frozen = structuredClone(game.session)
+    for (const axis of [4, 4, ...axes, 0]) {
+      choice = axis
+      const priorAngle = game.rotation
+      const tx = game.begin()!
+      expect(tx).toMatchObject({ kind: 'random', axis })
+      expect(game.rotation).toBe(priorAngle)
+      expect(game.commit(tx)).toBe(true)
+      expect(game.rotation).toBe(axis * 30 + 1.5)
+      expect(game.session).toEqual(frozen)
+    }
+    game.open()
+    game.close(game.config, true)
+    expect(game.phase).toBe('IDLE')
+    expect(game.current.spins).toBe(0)
+    expect(game.randomAxis).toBeNull()
+    expect(game.session.id).not.toBe(frozen.id)
+    expect(game.session.previous).toBeNull()
+    expect(game.begin()?.kind).toBe('ordinary')
+  })
+  it('does not enter random mode for an interrupted reveal', () => {
+    const { game, spin } = fixture()
+    game.arm(true)
+    const tx = game.begin()!
+    game.setVisible(false)
+    game.setVisible(true)
+    expect(game.commit(tx)).toBe(false)
+    expect(game.randomMode).toBe(false)
+    expect(spin().kind).toBe('final')
+    expect(game.randomMode).toBe(true)
+  })
   it('rejects overlapping, interrupted, stale and duplicate commits', () => {
     const { game } = fixture()
     const first = game.begin()!

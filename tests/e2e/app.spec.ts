@@ -322,7 +322,9 @@ test('corner sequence, customization, recovery and practice isolation', async ({
   expect((await saved(page)).config).toMatchObject({ axis: 5, leftTaps: 3 })
 })
 
-test('interrupt, reload, tap storm, swipe and lock after final', async ({ page }) => {
+test('interrupt, reload, tap storm, swipe and random spins after an emergency reveal', async ({
+  page,
+}) => {
   await ready(page)
   const id = (await saved(page)).session.id
   await page.reload()
@@ -351,14 +353,15 @@ test('interrupt, reload, tap storm, swipe and lock after final', async ({ page }
   await page.getByText('Smart Timer', { exact: true }).first().click()
   page.on('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: 'Emergency Force Next Spin' }).click()
-  await page.getByText('Save and Return').click()
+  await page.getByText('Close', { exact: true }).click()
   await pressSpin(page)
   await complete(page, 3)
   await page.reload()
   await expect(page.locator(stage)).toBeVisible()
-  await pressSpin(page)
   expect((await saved(page)).pending).toBeNull()
   expect(await state(page)).toMatchObject({ completed: true, last: 0, rotation: 0 })
+  await pressSpin(page)
+  await expect.poll(async () => (await saved(page)).randomAxis).not.toBeNull()
   await page.goto('about:blank')
   await ready(page)
   expect((await saved(page)).session.id).not.toBe(id)
@@ -429,6 +432,29 @@ test('complete routine with strictly timed reveal after one early spin', async (
   expect(await page.locator(stage).evaluate((e) => (e as SVGSVGElement).style.transform)).toBe(
     'rotate(91.5deg)',
   )
+  const final = await saved(page)
+  expect(final.config.random).toBe(false)
+  expect(final.randomAxis).toBeNull()
+  await pressSpin(page)
+  await expect.poll(async () => (await saved(page)).randomAxis).not.toBeNull()
+  const unrestricted = await saved(page)
+  expect(unrestricted.session).toEqual(final.session)
+  await page.reload()
+  await expect(page.locator(stage)).toBeVisible()
+  expect(await page.locator(stage).evaluate((e) => (e as SVGSVGElement).style.transform)).toBe(
+    'rotate(' + (unrestricted.randomAxis! * 30 + 1.5) + 'deg)',
+  )
+  await tapCorners(page)
+  await expect(page.getByText('Random after reveal')).toBeVisible()
+  await page.getByText('Save and Return').tap()
+  const fresh = await saved(page)
+  expect(fresh.session.id).not.toBe(final.session.id)
+  expect(fresh.config).toEqual(final.config)
+  expect(fresh.randomAxis).toBeNull()
+  expect(fresh.session.current).toMatchObject({ spins: 0, index: 0, completed: false })
+  await pressSpin(page)
+  await complete(page, 1)
+  expect((await state(page)).last).not.toBe(3)
 })
 
 test('SPIN works on its own and reveals after two uninterrupted empty spins', async ({ page }) => {
@@ -452,6 +478,18 @@ test('SPIN works on its own and reveals after two uninterrupted empty spins', as
     if (n === 11) await page.reload()
   }
   await button.press('Enter')
+  await complete(page, 13)
+  expect(await state(page)).toMatchObject({ completed: true, last: 4 })
+  await pressSpin(page)
+  await expect.poll(async () => (await saved(page)).randomAxis).not.toBeNull()
+  await tapCorners(page)
+  await page.getByText('Performance', { exact: true }).first().tap()
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: 'Undo Reveal' }).tap()
+  await page.getByText('Close', { exact: true }).tap()
+  expect((await saved(page)).randomAxis).toBeNull()
+  expect(await state(page)).toMatchObject({ completed: false, spins: 12 })
+  await pressSpin(page)
   await complete(page, 13)
   expect(await state(page)).toMatchObject({ completed: true, last: 4 })
 })
@@ -517,12 +555,47 @@ test('offline relaunch keeps saved settings and starts with zero spins', async (
   await expect(reopened.getByText('Offline ready')).toBeVisible()
 })
 
-test('appearance, random mode and resume leave the controlled routine intact', async ({ page }) => {
+test('Save and Return resets every time, including when there are no changes', async ({ page }) => {
+  await ready(page)
+  await configure(page, { axis: 5, offset: 2.5, minTime: 0.3, maxTime: 0.3 })
+  const start = await saved(page)
+  await pressSpin(page)
+  await complete(page, 1)
+  await tapCorners(page)
+  await page.getByText('Close', { exact: true }).tap()
+  expect((await state(page)).spins).toBe(1)
+  let id = start.session.id
+  for (let i = 0; i < 2; i++) {
+    await tapCorners(page)
+    await page.getByText('Save and Return').tap()
+    await expect(page.locator(stage)).toBeVisible()
+    const fresh = await saved(page)
+    expect(fresh.config).toEqual(start.config)
+    expect(fresh.session.id).not.toBe(id)
+    expect(fresh.session.previous).toBeNull()
+    expect(fresh.session.current).toMatchObject({
+      spins: 0,
+      index: 0,
+      extras: 0,
+      idle: 0,
+      counts: [0, 0, 0, 0, 0, 0],
+      armed: false,
+      completed: false,
+      last: null,
+    })
+    expect(fresh.session.current.plan).not.toContain(5)
+    id = fresh.session.id
+  }
+})
+
+test('saving manual random mode resets the session and preserves the selected appearance', async ({
+  page,
+}) => {
   await ready(page)
   await pressSpin(page)
   await complete(page, 1)
   await tapCorners(page)
-  const session = (await saved(page)).session
+  const original = (await saved(page)).session
   await page.getByText('Appearance', { exact: true }).click()
   await page.getByText('Dark', { exact: true }).click()
   await page.getByText('Smart Timer', { exact: true }).first().click()
@@ -530,6 +603,9 @@ test('appearance, random mode and resume leave the controlled routine intact', a
   await page.getByText('Save and Return').click()
   await expect(page.locator('.stage')).toHaveCSS('background-color', 'rgb(17, 17, 17)')
   await expect(page.locator('path')).toHaveCSS('fill', 'rgb(255, 255, 255)')
+  const session = (await saved(page)).session
+  expect(session.id).not.toBe(original.id)
+  expect(session.current.spins).toBe(0)
   await pressSpin(page)
   await expect.poll(async () => (await saved(page)).randomAxis).not.toBeNull()
   expect((await saved(page)).session).toEqual(session)
