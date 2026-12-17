@@ -1,6 +1,9 @@
 import { axes, type Axis, type Rules } from './config'
 
 export type PickInt = (size: number) => number
+// Each ordinary pair can supply one third hit. Keep two for rapid taps at the end.
+export const closingLimit = 2
+export const plannedLimit = axes.length - 1 - closingLimit
 const sample = new Uint32Array(256)
 let remaining = 0
 export const pick: PickInt = (size) => {
@@ -30,14 +33,17 @@ export function tally(plan: Axis[]) {
 }
 
 export function validPlan(plan: Axis[], rules: Rules) {
-  if (plan.length < 10 + Math.min(4, rules.minExtras) || plan.length > 10 + rules.maxExtras)
+  if (
+    plan.length < 10 + Math.min(plannedLimit, rules.minExtras) ||
+    plan.length > 10 + Math.min(plannedLimit, rules.maxExtras)
+  )
     return false
   const counts = tally(plan)
   if (!axes.every((a) => (a === rules.axis ? counts[a] === 0 : counts[a] === 2 || counts[a] === 3)))
     return false
   if (rules.avoidRepeat && plan.some((a, i) => plan[i - 1] === a)) return false
   // A third hit cannot be the last card removal. Reserve two clean hits if possible.
-  const tail = rules.avoidLate && plan.length <= 13 ? 2 : 1
+  const tail = rules.avoidLate ? 2 : 1
   return plan.slice(-tail).every((a) => counts[a] === 2)
 }
 
@@ -46,15 +52,17 @@ export function generate(rules: Rules, rand: PickInt = pick) {
     axes.filter((a) => a !== rules.axis),
     rand,
   )
-  // Five triples would necessarily end on an empty pair. The fifth is standby only.
-  const extras = Math.min(4, rules.minExtras + rand(rules.maxExtras - rules.minExtras + 1))
+  const extras = Math.min(
+    plannedLimit,
+    rules.minExtras + rand(rules.maxExtras - rules.minExtras + 1),
+  )
   const thirds = ids.slice(0, extras)
   const pool = [...ids, ...ids, ...thirds]
-  const tail = ids.slice(rules.avoidLate && extras < 4 ? -2 : -1)
+  const tail = ids.slice(rules.avoidLate ? -2 : -1)
   for (let attempt = 0; attempt < 80; attempt++) {
     const plan = shuffle(pool, rand)
     // Move one copy of randomly chosen doubletons to the end. This keeps
-    // highly constrained 3- and 4-extra plans from often needing the fallback.
+    // highly constrained plans from often needing the fallback.
     for (const a of tail) {
       plan.splice(plan.indexOf(a), 1)
       plan.push(a)

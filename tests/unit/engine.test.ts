@@ -37,7 +37,7 @@ describe('ordinary plans', () => {
         if (
           counts[axis] ||
           counts.some((v, a) => a !== axis && (v < 2 || v > 3)) ||
-          counts.filter((c) => c === 3).length !== Math.min(n, 4) ||
+          counts.filter((c) => c === 3).length !== Math.min(n, 3) ||
           counts[plan.at(-1)!] !== 2 ||
           plan.some((a, j) => a === plan[j - 1])
         )
@@ -85,11 +85,11 @@ describe('active idle time', () => {
       advance(i === 1 ? 20000 : 60000)
       expect(spin().axis).not.toBe(0)
     }
-    expect(game.begin()).toBeNull()
+    expect(game.eligible).toBe(false)
     advance(9000)
-    expect(game.begin()).toBeNull()
+    expect(game.eligible).toBe(false)
     advance(1000)
-    expect(game.begin()).toBeNull()
+    expect(game.eligible).toBe(false)
     advance(0.1)
     expect(spin().kind).toBe('final')
     expect(game.current.last).toBe(0)
@@ -114,7 +114,7 @@ describe('active idle time', () => {
     const restored = fixture({}, structuredClone(game.save()))
     expect(restored.game.idle).toBe(9000)
     restored.advance(1000)
-    expect(restored.game.begin()).toBeNull()
+    expect(restored.game.eligible).toBe(false)
     restored.advance(1)
     expect(restored.spin().kind).toBe('final')
   })
@@ -123,9 +123,9 @@ describe('active idle time', () => {
     eliminate()
     advance(9999)
     expect(spin().kind).toBe('ordinary')
-    expect(game.current.extras).toBe(5)
+    expect(game.current.extras).toBe(4)
     advance(2)
-    expect(game.begin()).toBeNull()
+    expect(game.eligible).toBe(false)
     advance(9999)
     expect(spin().kind).toBe('final')
   })
@@ -135,13 +135,34 @@ describe('active idle time', () => {
       eliminate()
       advance(10001)
       expect(spin().axis).toBe(axis)
-      expect(game.current.extras).toBe(4)
+      expect(game.current.extras).toBe(3)
     }
   })
-  it('supports immediate reveal after elimination when the timer is off', () => {
-    const { spin, eliminate } = fixture({ smart: false })
-    eliminate()
-    expect(spin().kind).toBe('final')
+  it('keeps spinning twice before revealing on the third tap, across all settings', () => {
+    for (const axis of axes)
+      for (const smart of [false, true])
+        for (let n = 0; n <= 5; n++) {
+          const { game, spin, eliminate, advance } = fixture({
+            axis,
+            smart,
+            minExtras: n,
+            maxExtras: n,
+          })
+          eliminate()
+          for (let i = 0; i < 2; i++) {
+            advance(smart ? 10000 : 60000)
+            const last = game.current.last
+            const result = spin()
+            expect(result.kind).toBe('ordinary')
+            expect(result.axis).not.toBe(axis)
+            expect(result.axis).not.toBe(last)
+            expect(game.current.counts[result.axis]).toBe(3)
+          }
+          expect(spin()).toMatchObject({ kind: 'final', axis })
+          expect(game.begin()).toBeNull()
+          expect(game.undo()).toBe(true)
+          expect(spin().kind).toBe('final')
+        }
   })
 })
 

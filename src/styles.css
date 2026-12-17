@@ -34,6 +34,39 @@ body {
   width: 100%;
   height: 100%;
 }
+.surface > * {
+  grid-area: 1 / 1;
+}
+.stage .spin-button {
+  --size: clamp(68px, 22cqmin, 144px);
+  z-index: 1;
+  pointer-events: auto;
+  width: var(--size);
+  height: var(--size);
+  padding: 0 0 0.16em;
+  border-radius: 50%;
+  border: max(2px, 0.13em) solid #860f16;
+  background: linear-gradient(#f52d34, #d50915);
+  box-shadow:
+    inset 0 -0.26em 0 #a30b14,
+    inset 0 0.12em 0 #ff7675,
+    0 0.12em 0.24em #20000838;
+  color: white;
+  font:
+    800 calc(var(--size) * 0.215) / 1 system-ui,
+    sans-serif;
+  letter-spacing: 0.035em;
+  -webkit-tap-highlight-color: transparent;
+}
+.stage .spin-button:active {
+  padding: 0.1em 0 0;
+  background: #cc0d17;
+  box-shadow: inset 0 0.15em 0.24em #83020c70;
+}
+.stage .spin-button:focus-visible {
+  outline: 3px solid #418aff;
+  outline-offset: 4px;
+}
 .arrow {
   display: block;
   aspect-ratio: 1;

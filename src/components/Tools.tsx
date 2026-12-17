@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useState, type ReactNode } from 'react'
 import { axes, pair, type Axis, type Config } from '../engine/config'
-import { Machine, cardsLeft } from '../engine/machine'
+import { Machine, cardsLeft, closingSpins } from '../engine/machine'
+import { closingLimit, plannedLimit } from '../engine/sequence'
 import { useSpin } from '../hooks/useSpin'
 import { Arrow } from './Arrow'
 
@@ -184,9 +185,15 @@ export function Practice({ cfg, close }: { cfg: Config; close: () => void }) {
           Reveal eligible <strong>{game.eligible ? 'Yes' : 'No'}</strong>
         </div>
         <div className="row">
-          Empty spins{' '}
+          Planned empty spins{' '}
           <strong>
-            {s.extras} of {cfg.maxExtras}
+            {s.extras - closingSpins(s)} of {Math.min(plannedLimit, cfg.maxExtras)}
+          </strong>
+        </div>
+        <div className="row">
+          After elimination{' '}
+          <strong>
+            {closingSpins(s)} of {closingLimit}
           </strong>
         </div>
         <div className="row">
@@ -213,8 +220,8 @@ export function Practice({ cfg, close }: { cfg: Config; close: () => void }) {
           ))}
         </div>
         <p>
-          After these pairs, wait for the delay or simulate it. An early tap may use a spare empty
-          spin. With none left, the tap is ignored.
+          After the last ordinary removal, two spins can point to empty spots. The third reveals the
+          pair. With Smart Timer on, a long pause reveals it on the next spin instead.
         </p>
       </section>
     </Tool>

@@ -46,17 +46,21 @@ for (const [width, height] of [
   [768, 1024],
   [1440, 900],
 ]) {
-  test('only a centered arrow at ' + width + 'x' + height, async ({ page }, info) => {
+  test('centered arrow and SPIN button at ' + width + 'x' + height, async ({ page }, info) => {
     await page.setViewportSize({ width, height })
     await ready(page)
-    await expect(page.locator('body')).toHaveText('')
-    await expect(page.locator('body *')).toHaveCount(5)
+    await expect(page.locator('body')).toHaveText('SPIN')
     await expect(page.locator('.stage')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
     await expect(page.locator('.stage')).toHaveCSS('background-image', 'none')
     await expect(page.locator('path')).toHaveCSS('fill', 'rgb(17, 17, 17)')
     await expect(page.locator('svg')).toHaveCSS('filter', 'none')
     await expect(page.locator('svg')).toHaveCSS('box-shadow', 'none')
-    await expect(page.locator('button,circle')).toHaveCount(0)
+    const button = page.getByRole('button', { name: 'SPIN', exact: true })
+    const center = (await button.boundingBox())!
+    expect(center.width).toBeCloseTo(center.height, 1)
+    expect(center.x + center.width / 2).toBeCloseTo(width / 2, 1)
+    expect(center.y + center.height / 2).toBeCloseTo(height / 2, 1)
+    await expect(button).toHaveCSS('border-radius', '50%')
     const box = (await page.locator('path').boundingBox())!
     expect(box.height).toBeCloseTo(Math.min(width, height) * 0.88, 1)
     expect(box.width / box.height).toBeCloseTo(0.28, 3)
@@ -64,6 +68,8 @@ for (const [width, height] of [
     expect(box.y + box.height / 2).toBeCloseTo(height / 2, 1)
     await page.screenshot({ path: info.outputPath('stage.png') })
     await page.mouse.click(width / 2, height / 2)
+    await expect(button).toHaveCSS('transform', 'none')
+    expect(await button.boundingBox()).toEqual(center)
     const checks = await page.locator('svg').evaluate((node) => {
       const svg = node as SVGSVGElement
       const animation = svg.getAnimations()[0]
@@ -202,7 +208,7 @@ test('disabled and enabled multi-finger actions never generate a stray spin', as
   expect((await saved(page)).pending).toBeNull()
 })
 
-test('complete routine with strictly timed reveal and an early silent tap', async ({ page }) => {
+test('complete routine with strictly timed reveal after one early spin', async ({ page }) => {
   await ready(page)
   await configure(page, {
     axis: 3,
@@ -221,14 +227,41 @@ test('complete routine with strictly timed reveal and an early silent tap', asyn
     expect((await state(page)).last).not.toBe(3)
   }
   await page.touchscreen.tap(150, 340)
-  expect((await saved(page)).pending).toBeNull()
+  await complete(page, 11)
+  expect((await state(page)).last).not.toBe(3)
   await page.waitForTimeout(3100)
   await page.touchscreen.tap(150, 340)
-  await complete(page, 11)
+  await complete(page, 12)
   expect(await state(page)).toMatchObject({ completed: true, last: 3 })
   expect(await page.locator(stage).evaluate((e) => (e as SVGSVGElement).style.transform)).toBe(
     'rotate(91.5deg)',
   )
+})
+
+test('SPIN works on its own and reveals after two uninterrupted empty spins', async ({ page }) => {
+  await ready(page)
+  await configure(page, {
+    tap: false,
+    axis: 4,
+    maxExtras: 0,
+    minTime: 0.3,
+    maxTime: 0.3,
+    cooldown: 0,
+  })
+  const button = page.getByRole('button', { name: 'SPIN', exact: true })
+  await page.touchscreen.tap(110, 250)
+  expect((await saved(page)).pending).toBeNull()
+  for (let n = 1; n <= 12; n++) {
+    await button.tap()
+    await complete(page, n)
+    const s = await state(page)
+    expect(s.last).not.toBe(4)
+    expect(s.extras).toBe(Math.max(0, n - 10))
+    if (n === 11) await page.reload()
+  }
+  await button.press('Enter')
+  await complete(page, 13)
+  expect(await state(page)).toMatchObject({ completed: true, last: 4 })
 })
 
 test('offline relaunch keeps saved settings and starts with zero spins', async ({

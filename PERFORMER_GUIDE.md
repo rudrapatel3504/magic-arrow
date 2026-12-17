@@ -14,14 +14,14 @@ Use this utility for a consensual close-up magic performance. Rehearse once in a
 
 ## Run the routine
 
-The spectator taps or swipes once to spin. Wait until the arrow comes to a complete stop before removing a card.
+The spectator presses the red **SPIN** button. Tapping elsewhere or swiping also works by default. Wait until the arrow comes to a complete stop before removing a card.
 
 | What the arrow indicates | What to do |
 | --- | --- |
 | Two ordinary cards | Invite the spectator to remove either card. |
 | One ordinary card | Remove that remaining card. |
 | Two empty spots | Remove nothing. Spin again. |
-| Only the duplicates remain on the table | Keep the app visible and wait more than the delay before the next tap. |
+| Only the duplicates remain on the table | Pause for the timed reveal or keep spinning for a three-spin finish. |
 
 The app assumes one card is removed after each applicable spin. It cannot see or verify physical removal. Neither tip needs to be tapped. Leave all surviving cards in their original positions.
 
@@ -30,9 +30,9 @@ The app assumes one card is removed after each applicable spin. It cannot see or
 With the default timer, **wait a full 11 seconds** from the end of the last spin for a comfortable margin. Exactly 10 seconds is insufficient. The next accepted spin lands on the protected pair. Invite a free choice of which copy to remove, then reveal the remaining card. The arrow stays in place until you reset, undo or relaunch.
 
 - Early pauses cannot trigger a reveal before every ordinary pair has appeared twice. A completed spin restarts the delay. Animation, settings and background time are excluded. The app never initiates the reveal on its own.
-- Each ordinary pair gets two hits, plus at most one empty hit. By default a fresh routine schedules zero to two empty hits. The configured maximum also caps early extra taps after elimination. At most four empty hits can be scheduled before the last real removal. With the range set to five, the fifth is available only for a premature tap.
-- **If someone taps too soon**, a spare empty hit can occur on a pair with exactly two hits. Start the pause again from that stop. If no spare hit remains, the tap is silently ignored. The existing pause continues. Once the delay is exceeded the reveal takes priority.
-- Turning the timer off makes the first spin after all ordinary removals the reveal, without a delay. A deliberate emergency force can bypass both requirements.
+- **If the spectator keeps spinning**, the next two spins point to different empty pairs. The third spin lands on the duplicates. Only completed spins after the final ordinary removal count toward these two. No cards are removed for those empty hits.
+- A pause longer than the configured delay after either empty spin also reveals the duplicates on the next tap. Turning Smart Timer off always uses the three-spin finish. A deliberate emergency force can still reveal immediately.
+- Each ordinary pair gets two hits, plus at most one empty hit. The randomization range controls the earlier part of the routine, with zero to two empty hits by default. Settings above three are capped at three to reserve two distinct empty pairs for the finish. These two remain available even when planned empty spins are set to zero.
 - Taps during a spin or its short cooldown are discarded. Switching apps mid-spin rolls it back. Return to the last committed arrow and spin again without removing a card for the interrupted motion.
 
 ## Backup controls
@@ -62,4 +62,4 @@ Use **Secret controls** to change tap counts and timeout or to enable individual
 - Confirm **Offline ready**, then test a cold launch in airplane mode. Check brightness, battery and auto-lock behavior on the actual device.
 - Set Do Not Disturb if appropriate. Make sure unintended shake, vibration, sound and emergency gestures are off.
 - Check calibration, both duplicates, the chosen pair, delay, and mode. Start fresh after any real test spin. Keep the same phone orientation.
-- Verify the spectator sees only the arrow. After the last ordinary removal, allow the full pause before inviting the final tap.
+- Verify the spectator sees only the arrow and the red **SPIN** button. For the timed reveal, allow the full pause after the last ordinary removal.

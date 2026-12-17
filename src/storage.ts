@@ -1,6 +1,6 @@
 import { axes, defaults, isAxis, normalize, type Config } from './engine/config'
-import { Machine, type Saved, type Snapshot } from './engine/machine'
-import { tally } from './engine/sequence'
+import { closingSpins, Machine, type Saved, type Snapshot } from './engine/machine'
+import { closingLimit, plannedLimit, tally } from './engine/sequence'
 
 export const storageKey = 'arrow-spinner:local'
 const sessionKey = 'arrow-spinner:performance'
@@ -10,8 +10,8 @@ function validSnapshot(s: Snapshot, c: Config) {
   if (
     !s ||
     !Array.isArray(s.plan) ||
-    s.plan.length < 10 + Math.min(c.minExtras, 4) ||
-    s.plan.length > 10 + c.maxExtras ||
+    s.plan.length < 10 ||
+    s.plan.length > 10 + plannedLimit + closingLimit ||
     !s.plan.every((a) => isAxis(a) && a !== c.axis) ||
     !Number.isInteger(s.index) ||
     s.index < 0 ||
@@ -25,7 +25,12 @@ function validSnapshot(s: Snapshot, c: Config) {
   if (!axes.every((a) => (a === c.axis || (all[a] >= 2 && all[a] <= 3)) && hits[a] === s.counts[a]))
     return false
   const last = s.completed ? c.axis : (s.plan[s.index - 1] ?? null)
+  const closing = closingSpins(s)
+  const planned = s.plan.length - 10 - closing
   return (
+    closing <= closingLimit &&
+    planned >= Math.min(c.minExtras, plannedLimit) &&
+    planned <= Math.min(c.maxExtras, plannedLimit) &&
     typeof s.completed === 'boolean' &&
     typeof s.armed === 'boolean' &&
     typeof s.repeat === 'boolean' &&

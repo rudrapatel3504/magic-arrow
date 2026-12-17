@@ -50,6 +50,17 @@ export function App() {
     >
       <div className="surface">
         <Arrow cfg={c} angle={game.rotation} arrowRef={ref} />
+        <button
+          type="button"
+          className="spin-button"
+          onClick={(event) => {
+            // Pointer taps go through the shared gesture guard. Keyboard and
+            // assistive clicks have no pointer sequence.
+            if (event.detail === 0 && !touching()) spin()
+          }}
+        >
+          SPIN
+        </button>
       </div>
     </main>
   )

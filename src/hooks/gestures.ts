@@ -43,6 +43,7 @@ class TouchGroup {
   started = 0
   doubleAt = -Infinity
   corner: Corner = null
+  onButton = false
   moved = 0
   blocked = false
   released = false
@@ -82,6 +83,7 @@ export function useGestures(game: Machine, spin: () => void, changed: () => void
       state.moved = 0
       state.started = performance.now()
       state.corner = cornerOf(e)
+      state.onButton = e.target instanceof HTMLButtonElement
       state.blocked = !!game.pending || !game.active
       state.released = false
     }
@@ -160,7 +162,11 @@ export function useGestures(game: Machine, spin: () => void, changed: () => void
       return
     }
     state.secret.clear()
-    if ((state.moved <= 16 && elapsed <= 550 && c.tap) || (state.moved >= 26 && c.swipe)) spin()
+    if (
+      (state.moved <= 16 && (state.onButton || (elapsed <= 550 && c.tap))) ||
+      (state.moved >= 26 && c.swipe)
+    )
+      spin()
   }
   function cancel(e: PointerEvent<HTMLElement>) {
     if (state.pointers.has(e.pointerId)) {

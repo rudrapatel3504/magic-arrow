@@ -1,5 +1,5 @@
 import { type Axis, type Config, axes, rulesChanged } from './config'
-import { generate, pick, tally, type PickInt } from './sequence'
+import { closingLimit, plannedLimit, generate, pick, tally, type PickInt } from './sequence'
 import { IdleClock } from './clock'
 
 export interface Snapshot {
@@ -69,6 +69,19 @@ export function cardsLeft(s: Snapshot, axis: Axis) {
   return axes.reduce<number>((n, a) => n + (a === axis ? 0 : Math.max(0, 2 - s.counts[a])), 0)
 }
 
+// The planned sequence ends with a second hit. Any third hits appended after
+// that removal belong to the finish. Count only committed spins, including after undo.
+export function closingSpins(s: Snapshot) {
+  if (s.index !== s.plan.length) return 0
+  const hits = [...s.counts]
+  let count = 0
+  for (let i = s.index - 1; i >= 0; i--) {
+    if (hits[s.plan[i]]-- !== 3) break
+    count++
+  }
+  return count
+}
+
 // Bring a planned hit forward, or spend an unused extra. Never leave a
 // queued third hit beyond the last actual removal.
 function repeatedPlan(s: Snapshot, cfg: Config): Axis[] | null {
@@ -77,7 +90,7 @@ function repeatedPlan(s: Snapshot, cfg: Config): Axis[] | null {
   const plan = [...s.plan]
   const next = plan.indexOf(a, s.index)
   if (next >= 0) plan.splice(next, 1)
-  else if (plan.length >= 10 + cfg.maxExtras) {
+  else if (s.index < plan.length && plan.length >= 10 + Math.min(plannedLimit, cfg.maxExtras)) {
     // Transfer a future third hit without changing the committed prefix.
     const counts = tally(plan)
     const donor = plan.findLastIndex((v, i) => i >= s.index && counts[v] === 3)
@@ -133,7 +146,8 @@ export class Machine {
       !this.pending &&
       (s.armed ||
         (cardsLeft(s, this.config.axis) === 0 &&
-          (!this.config.smart || this.idle > this.config.delay * 1000)))
+          (closingSpins(s) >= closingLimit ||
+            (this.config.smart && this.idle > this.config.delay * 1000))))
     )
   }
   get phase(): Phase {
@@ -227,7 +241,6 @@ export class Machine {
     if (this.eligible) return { axis: c.axis, kind: 'final', plan: s.plan }
     let plan = (s.repeat && repeatedPlan(s, c)) || s.plan
     if (s.index === plan.length) {
-      if (s.extras >= c.maxExtras) return null
       const candidates = axes.filter((a) => a !== c.axis && s.counts[a] === 2)
       const available =
         c.avoidRepeat && candidates.length > 1 ? candidates.filter((a) => a !== s.last) : candidates

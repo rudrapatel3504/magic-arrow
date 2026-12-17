@@ -2,7 +2,7 @@
 
 [Open Arrow Spinner](https://rudrapatel3504.github.io/magic-arrow/) · [Performer guide](PERFORMER_GUIDE.md) · [Deployment runs](https://github.com/rudrapatel3504/magic-arrow/actions)
 
-A mobile-first, offline double-headed spinner for a close-up card routine. The screen contains one SVG arrow on a solid background. Tap or swipe anywhere away from the corners to spin. Read the performer guide before using the default controlled mode. For an unrestricted spinner, enable **Genuine Random Mode** in settings.
+A mobile-first, offline double-headed spinner for a close-up card routine. Press the red **SPIN** button at the center of the arrow. The button stays upright while the arrow spins. Tapping or swiping outside the corners also works by default. Read the performer guide before using the default controlled mode. For an unrestricted spinner, enable **Genuine Random Mode** in settings.
 
 ## Install on Android
 
@@ -63,6 +63,6 @@ Set the repository's **Settings → Pages → Build and deployment → Source** 
 - Android Chrome is the target. Modern desktop Chromium also supports mouse input. Browser menus, installation prompts, orientation locking, vibration, fullscreen, motion and wake lock vary by device. Power saving or permission settings can override these features.
 - If installation is missing, open the live HTTPS app directly in Chrome outside Incognito or an embedded browser. Check whether Spinner is already installed. Wait for the initial download, interact with the page and try Chrome's menu again.
 - If the app won't reopen offline, reconnect and wait for **Offline ready**. Close all app tabs and relaunch. Clearing browser data or storage eviction can remove offline assets and saved settings.
-- If the arrow stops responding, check for a completed routine, unused cooldown, disabled input, or a final pause that is still too short. See the guide for recovery. Avoid using two copies of the app simultaneously because they share local storage.
+- If the arrow stops responding, check for a completed routine or a spin still in progress. The normal cooldown is 250 ms. No long pause is required to keep spinning. See the guide for recovery.
 - Settings and performance data stay on the device. No login, analytics, remote fonts, camera, external APIs or application backend are used. The hidden gesture is for discretion. Anyone inspecting the public code or local storage can discover the controls.
 - Browser emulation cannot verify a particular phone's touch handling, home-screen installation, motion sensors, lock screen or power policy. Test these on the actual phone before performing.

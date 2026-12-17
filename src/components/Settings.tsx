@@ -199,21 +199,22 @@ export function Settings({ game, changed }: { game: Machine; changed: () => void
         {toggle('smart', 'Smart Timer')}
         {range('delay', 'Force delay', ' s')}
         <p>
-          After all ordinary cards are gone, wait longer than the delay. With the timer off, the
-          next spin reveals the pair immediately after elimination.
+          Once only the protected pair remains, wait longer than the delay to reveal it on the next
+          spin. Without a pause, two spins point to empty spots and the third reveals the pair. With
+          the timer off, the same three-spin finish applies.
         </p>
         {toggle('random', 'Genuine Random Mode')}
         {emergency()}
       </Group>
       <Group name="Randomization" detail={c.minExtras + '–' + c.maxExtras + ' empty'}>
         <p>
-          Each ordinary pair appears twice, with at most one extra hit. Changing these rules starts
-          a fresh performance on save.
+          This range applies before the last ordinary card is removed. Two more spins are available
+          after that, even when the maximum here is zero.
         </p>
         {range('minExtras', 'Minimum empty spins')}
         {range('maxExtras', 'Maximum empty spins')}
-        {c.maxExtras === 5 && (
-          <p>The fifth empty hit is reserved for an early tap after the last removal.</p>
+        {c.maxExtras > 3 && (
+          <p>Plans above three are capped at three so no pair needs a fourth hit.</p>
         )}
         {toggle('avoidRepeat', 'Avoid consecutive repeats')}
         {toggle('avoidLate', 'Keep empty spins away from the end')}
@@ -274,9 +275,11 @@ export function Settings({ game, changed }: { game: Machine; changed: () => void
         </button>
       </Group>
       <Group name="Interaction">
-        {toggle('tap', 'Tap to spin', !c.swipe)}
+        {toggle('tap', 'Tap outside SPIN to spin', !c.swipe)}
         {toggle('swipe', 'Swipe to spin', !c.tap)}
-        <p>Keep at least one touch method enabled.</p>
+        <p>
+          The center SPIN button always works. Keep at least one additional touch method enabled.
+        </p>
         {toggle('shake', 'Shake to spin')}
         {motionDenied && (
           <p className="warning">Motion sensors are unavailable or permission was denied.</p>
