@@ -3,7 +3,9 @@ import { Machine, type Saved, type Snapshot } from './engine/machine'
 import { tally } from './engine/sequence'
 
 export const storageKey = 'arrow-spinner:local'
+const sessionKey = 'arrow-spinner:performance'
 export let storageAvailable = true
+let lastSettings: string | null = null
 function validSnapshot(s: Snapshot, c: Config) {
   if (
     !s ||
@@ -38,13 +40,14 @@ function validSnapshot(s: Snapshot, c: Config) {
   )
 }
 
-export function restore(raw: string | null) {
+export function restore(raw: string | null, reloadSnapshot: string | null = null) {
   let config = defaults
   try {
-    const data = JSON.parse(raw ?? 'null')
-    if (data && (data.version === 2 || data.version === 1)) {
-      config = normalize(data.config)
-      // Version 1 was settings-only. Also accept a compatible v1 session.
+    const settings = JSON.parse(raw ?? 'null')
+    // Older installs kept the whole routine in localStorage. Only migrate settings.
+    if (settings && [1, 2, 3].includes(settings.version)) config = normalize(settings.config)
+    const data = JSON.parse(reloadSnapshot ?? 'null')
+    if (data?.version === 2 && JSON.stringify(normalize(data.config)) === JSON.stringify(config)) {
       const s = data.session
       if (typeof s?.id === 'string' && s.id && validSnapshot(s.current, config)) {
         const saved: Saved = {
@@ -67,16 +70,27 @@ export function restore(raw: string | null) {
   return new Machine(config)
 }
 export function loadGame() {
+  let settings: string | null = null
+  let snapshot: string | null = null
   try {
-    return restore(localStorage.getItem(storageKey))
+    settings = localStorage.getItem(storageKey)
+    const navigation = performance.getEntriesByType('navigation')[0] as
+      PerformanceNavigationTiming | undefined
+    // A new launch always starts fresh, even if the browser reuses a tab.
+    if (navigation?.type === 'reload') snapshot = sessionStorage.getItem(sessionKey)
   } catch {
     storageAvailable = false
-    return new Machine(defaults)
   }
+  return restore(settings, snapshot)
 }
 export function persist(game: Machine) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(game.save()))
+    const settings = JSON.stringify({ version: 3, config: game.config })
+    if (lastSettings !== settings) {
+      localStorage.setItem(storageKey, settings)
+      lastSettings = settings
+    }
+    sessionStorage.setItem(sessionKey, JSON.stringify(game.save()))
     storageAvailable = true
   } catch {
     storageAvailable = false

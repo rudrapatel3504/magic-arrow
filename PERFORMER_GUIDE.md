@@ -2,6 +2,8 @@
 
 Use this utility for a consensual close-up magic performance. Rehearse once in airplane mode and check the physical alignment from the spectator's side.
 
+**Each fresh launch starts at zero spins.** Your saved pair, mode, timer settings, appearance, calibration and gestures carry over. The previous results, undo history, elapsed delay and armed overrides clear. If your setup is unchanged, arrange all twelve cards and start spinning. You can skip the manual restart in step 5.
+
 ## Prepare the table
 
 1. Arrange twelve face-down cards around the phone at clock positions. Keep the phone in the center with its top facing 12 o'clock.
@@ -25,7 +27,7 @@ The app assumes one card is removed after each applicable spin. It cannot see or
 
 ### The reveal
 
-With the default timer, **wait a full 11 seconds** from the end of the last spin for a comfortable margin. Exactly 10 seconds is insufficient. The next accepted spin lands on the protected pair. Invite a free choice of which copy to remove, then reveal the remaining card. The arrow stays in place until you reset or undo.
+With the default timer, **wait a full 11 seconds** from the end of the last spin for a comfortable margin. Exactly 10 seconds is insufficient. The next accepted spin lands on the protected pair. Invite a free choice of which copy to remove, then reveal the remaining card. The arrow stays in place until you reset, undo or relaunch.
 
 - Early pauses cannot trigger a reveal before every ordinary pair has appeared twice. A completed spin restarts the delay. Animation, settings and background time are excluded. The app never initiates the reveal on its own.
 - Each ordinary pair gets two hits, plus at most one empty hit. By default a fresh routine schedules zero to two empty hits. The configured maximum also caps early extra taps after elimination. At most four empty hits can be scheduled before the last real removal. With the range set to five, the fifth is available only for a premature tap.
@@ -49,7 +51,8 @@ Use **Secret controls** to change tap counts and timeout or to enable individual
 ## Reset, resume and practice
 
 - **Reset Current Performance** clears progress and generates a new routine using saved settings. **Start New Performance** also applies your edits and leaves random mode. Confirm before proceeding. Restore the table before the next spin.
-- **Resume Current Performance** returns to the saved routine, including a finished one. It leaves random mode and prompts before discarding unsaved edits. The normal **Close** control preserves the saved mode.
+- **Resume Current Performance** returns to the current session, including a finished one. It leaves random mode and prompts before discarding unsaved edits. The normal **Close** control preserves the saved mode.
+- A same-tab refresh or a brief switch to another app keeps the routine. If Android brings back the same window and you want a new sequence, fully close the app and reopen it or use **Start New Performance**.
 - **Genuine Random Mode** gives each of the six pairs the same chance on every spin. Repeats are possible. The saved routine stays paused with its own arrow and timer.
 - **Practice Mode** uses a separate routine with the draft settings. Crossed numbers represent virtual removals. Practice picks an end automatically. **Simulate pause** advances the active wait without bypassing elimination. **Back** discards practice. Confirm your actual settings with **Save and Return**.
 - If you forget the corner sequence, open [the recovery link](https://rudrapatel3504.github.io/magic-arrow/#recover) in the same Chrome profile. It resets only the two tap counts and timeout and opens settings. Close other copies first. The default gesture works again. An uninstalled or cleared app may have no saved routine to restore.

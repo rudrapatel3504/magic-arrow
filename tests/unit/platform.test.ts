@@ -42,7 +42,8 @@ describe('input protection', () => {
     expect(game.begin()).toBeNull()
     t = 250
     expect(game.begin()).not.toBeNull()
-    const restored = restore(JSON.stringify(game.save()))
+    const record = JSON.stringify(game.save())
+    const restored = restore(record, record)
     expect(restored.current).toEqual(game.current)
     expect(restored.pending).toBeNull()
     expect(restored.commit(tx)).toBe(false)
@@ -101,23 +102,65 @@ describe('local recovery', () => {
     expect(migrated.config.axis).toBe(4)
     migrated.current.counts.fill(3)
     migrated.current.armed = true
-    const fixed = restore(JSON.stringify(migrated.save()))
+    const corrupt = JSON.stringify(migrated.save())
+    const fixed = restore(corrupt, corrupt)
     expect(fixed.current.armed).toBe(false)
     expect(fixed.config.axis).toBe(4)
     expect(fixed.session.id).not.toBe(migrated.session.id)
     expect(fixed.eligible).toBe(false)
   })
-  it('keeps a final orientation and one-level undo through a cold restart', () => {
+  it('keeps a final orientation and one-level undo through a same-tab refresh', () => {
     const game = new Machine({ ...defaults, offset: -5, axis: 4, cooldown: 0 })
     game.commit(game.begin()!)
     const angle = game.rotation
     game.arm(true)
     game.commit(game.begin()!)
-    const restored = restore(JSON.stringify(game.save()))
+    const record = JSON.stringify(game.save())
+    const restored = restore(record, record)
     expect(restored.rotation).toBe(115)
     expect(restored.begin()).toBeNull()
     expect(restored.undo()).toBe(true)
     expect(restored.rotation).toBe(angle)
+  })
+  it('migrates settings from an old installation without carrying any spin state into a launch', () => {
+    const config = {
+      ...defaults,
+      offset: 3.5,
+      axis: 4 as const,
+      cooldown: 0,
+      delay: 12,
+      leftTaps: 5,
+    }
+    const game = new Machine(config)
+    game.commit(game.begin()!)
+    game.arm(true)
+    game.begin()
+    const fresh = restore(JSON.stringify(game.save()))
+    expect(fresh.config).toEqual(config)
+    expect(fresh.session.id).not.toBe(game.session.id)
+    expect(fresh.session.previous).toBeNull()
+    expect(fresh.pending).toBeNull()
+    expect(fresh.current).toMatchObject({
+      spins: 0,
+      index: 0,
+      counts: [0, 0, 0, 0, 0, 0],
+      extras: 0,
+      last: null,
+      idle: 0,
+      armed: false,
+      repeat: false,
+      completed: false,
+      finishedAt: null,
+    })
+    expect(fresh.rotation).toBe(config.offset)
+    expect(fresh.begin()?.kind).toBe('ordinary')
+  })
+  it('retains random mode but clears its last result on launch', () => {
+    const game = new Machine({ ...defaults, random: true })
+    game.commit(game.begin()!)
+    const fresh = restore(JSON.stringify(game.save()))
+    expect(fresh.phase).toBe('RANDOM_MODE')
+    expect(fresh.randomAxis).toBeNull()
   })
   it('handles a lock during a spin and excludes the hidden interval', () => {
     let time = 0

@@ -3,12 +3,12 @@ import type { Saved } from '../../src/engine/machine'
 
 const stage = '.stage svg'
 const saved = (page: Page): Promise<Saved> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('arrow-spinner:local')!))
+  page.evaluate(() => JSON.parse(sessionStorage.getItem('arrow-spinner:performance')!))
 const state = async (page: Page) => (await saved(page)).session.current
 async function ready(page: Page) {
   await page.goto('./')
   await expect(page.locator(stage)).toBeVisible()
-  await page.waitForFunction(() => localStorage.getItem('arrow-spinner:local'))
+  await page.waitForFunction(() => sessionStorage.getItem('arrow-spinner:performance'))
 }
 async function tapCorners(page: Page, left = 3, right = 2) {
   const view = page.viewportSize()!
@@ -160,6 +160,12 @@ test('interrupt, reload, tap storm, swipe and lock after final', async ({ page }
   await page.touchscreen.tap(120, 200)
   expect((await saved(page)).pending).toBeNull()
   expect(await state(page)).toMatchObject({ completed: true, last: 0, rotation: 0 })
+  await page.goto('about:blank')
+  await ready(page)
+  expect((await saved(page)).session.id).not.toBe(id)
+  expect(await state(page)).toMatchObject({ spins: 0, completed: false, last: null })
+  await page.touchscreen.tap(120, 200)
+  await complete(page, 1)
 })
 
 test('disabled and enabled multi-finger actions never generate a stray spin', async ({ page }) => {
@@ -225,7 +231,7 @@ test('complete routine with strictly timed reveal and an early silent tap', asyn
   )
 })
 
-test('installable manifest, controlled offline reopen, spin and settings', async ({
+test('offline relaunch keeps saved settings and starts with zero spins', async ({
   page,
   context,
   baseURL,
@@ -256,12 +262,27 @@ test('installable manifest, controlled offline reopen, spin and settings', async
     '512x512',
     '512x512',
   ])
-  const session = (await saved(page)).session.id
+  await tapCorners(page)
+  await page.getByRole('button', { name: '2', exact: true }).click()
+  await page.getByText('Appearance', { exact: true }).click()
+  await page.getByText('Dark', { exact: true }).click()
+  page.on('dialog', (dialog) => dialog.accept())
+  await page.getByText('Save and Return').click()
+  await page.touchscreen.tap(100, 150)
+  await complete(page, 1)
+  const previous = await saved(page)
+  expect(previous.config).toMatchObject({ axis: 2, background: '#111111' })
   await page.close()
   await context.setOffline(true)
   const reopened = await context.newPage()
   await ready(reopened)
-  expect((await saved(reopened)).session.id).toBe(session)
+  const fresh = await saved(reopened)
+  expect(fresh.config).toEqual(previous.config)
+  expect(fresh.session.id).not.toBe(previous.session.id)
+  expect(fresh.session.previous).toBeNull()
+  expect(fresh.session.current).toMatchObject({ spins: 0, completed: false, index: 0, idle: 0 })
+  expect(fresh.session.current.plan).not.toContain(2)
+  await expect(reopened.locator('.stage')).toHaveCSS('background-color', 'rgb(17, 17, 17)')
   await reopened.touchscreen.tap(100, 150)
   await complete(reopened, 1)
   await tapCorners(reopened)

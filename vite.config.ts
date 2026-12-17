@@ -17,6 +17,7 @@ export default defineConfig({
         short_name: 'Spinner',
         description: 'Tap or swipe to spin a double-headed arrow.',
         start_url: base,
+        launch_handler: { client_mode: 'navigate-existing' },
         scope: base,
         display: 'standalone',
         orientation: 'portrait',

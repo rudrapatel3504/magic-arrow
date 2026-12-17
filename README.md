@@ -13,6 +13,8 @@ A mobile-first, offline double-headed spinner for a close-up card routine. The s
 
 The first load needs HTTPS and a connection. The service worker caches the app shell, code, styles, manifest, SVG and PNG icons. Sounds are generated on demand with Web Audio. Updates wait until all windows using the old version close. Close other tabs of the app before a performance.
 
+Each fresh launch keeps your last saved settings and starts a new sequence at zero spins, even offline. Refreshing the same tab or switching away and returning preserves the current performance. If your phone resumes an existing window, use **Start New Performance** or fully close and reopen the app for a fresh routine.
+
 ## Local setup
 
 Use Node.js 24 and npm. From a terminal run
@@ -45,7 +47,7 @@ The browser suite starts its own preview server on port 47137. Set `SPINNER_URL`
 | `src/engine/` | Strict TypeScript configuration, randomized plans, monotonic clock, state transitions and rotation keyframes |
 | `src/components/` | React arrow, performer settings, rehearsal and alignment |
 | `src/hooks/` | Pointer gestures, Web Animations API, optional device features |
-| `src/storage.ts` | Validated, versioned local snapshots and interrupted-spin rollback |
+| `src/storage.ts` | Saved settings in local storage and per-tab progress for refresh recovery |
 | `src/App.tsx`, `src/main.tsx`, `src/styles.css` | Performance view, lifecycle, service worker registration and CSS |
 | `public/icons/`, `scripts/` | Install icons and generation script |
 | `tests/unit/`, `tests/e2e/` | Vitest rules and Playwright browser checks |
@@ -60,7 +62,7 @@ Set the repository's **Settings → Pages → Build and deployment → Source** 
 
 - Android Chrome is the target. Modern desktop Chromium also supports mouse input. Browser menus, installation prompts, orientation locking, vibration, fullscreen, motion and wake lock vary by device. Power saving or permission settings can override these features.
 - If installation is missing, open the live HTTPS app directly in Chrome outside Incognito or an embedded browser. Check whether Spinner is already installed. Wait for the initial download, interact with the page and try Chrome's menu again.
-- If the app won't reopen offline, reconnect and wait for **Offline ready**. Close all app tabs and relaunch. Clearing browser data or storage eviction can remove offline assets and the saved routine.
+- If the app won't reopen offline, reconnect and wait for **Offline ready**. Close all app tabs and relaunch. Clearing browser data or storage eviction can remove offline assets and saved settings.
 - If the arrow stops responding, check for a completed routine, unused cooldown, disabled input, or a final pause that is still too short. See the guide for recovery. Avoid using two copies of the app simultaneously because they share local storage.
 - Settings and performance data stay on the device. No login, analytics, remote fonts, camera, external APIs or application backend are used. The hidden gesture is for discretion. Anyone inspecting the public code or local storage can discover the controls.
 - Browser emulation cannot verify a particular phone's touch handling, home-screen installation, motion sensors, lock screen or power policy. Test these on the actual phone before performing.
