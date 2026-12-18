@@ -187,7 +187,7 @@ describe('transactions', () => {
     expect(game.config.random).toBe(false)
     expect(game.pending).toBeNull()
     const frozen = structuredClone(game.session)
-    for (const axis of [4, 4, ...axes, 0]) {
+    for (const axis of [4, 4, ...axes, 2]) {
       choice = axis
       const priorAngle = game.rotation
       const tx = game.begin()!
@@ -202,6 +202,7 @@ describe('transactions', () => {
     expect(game.phase).toBe('IDLE')
     expect(game.current.spins).toBe(0)
     expect(game.randomAxis).toBeNull()
+    expect(game.rotation).toBe(61.5)
     expect(game.session.id).not.toBe(frozen.id)
     expect(game.session.previous).toBeNull()
     expect(game.begin()?.kind).toBe('ordinary')

@@ -353,7 +353,7 @@ export function Settings({ game, changed }: { game: Machine; changed: () => void
         {range('resetHold', 'Reset hold', ' s')}
         <p>
           While the arrow is still, hold one finger just inside the top-right corner for{' '}
-          {c.resetHold} seconds. This resets all spins and keeps your settings.
+          {c.resetHold} seconds. This clears all spins and keeps the arrow in place.
         </p>
         {toggle('privateHaptic', 'Vibrate on secret actions')}
       </Group>

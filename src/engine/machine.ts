@@ -43,7 +43,7 @@ export type Saved = {
   pending: Transaction | null
 }
 
-function fresh(config: Config, rand: PickInt): Session {
+function fresh(config: Config, rand: PickInt, rotation = 0): Session {
   return {
     id: crypto.randomUUID(),
     previous: null,
@@ -54,7 +54,7 @@ function fresh(config: Config, rand: PickInt): Session {
       extras: 0,
       spins: 0,
       last: null,
-      rotation: 0,
+      rotation,
       finishedAt: null,
       idle: 0,
       completed: false,
@@ -133,11 +133,14 @@ export class Machine {
   get randomMode() {
     return this.config.random || this.current.completed
   }
-  get rotation() {
+  private get baseRotation() {
     // Keep the reveal visible until the first unrestricted spin actually lands.
-    const angle =
-      this.randomMode && this.randomAxis !== null ? this.randomAxis * 30 : this.current.rotation
-    return angle + this.config.offset
+    return this.randomMode && this.randomAxis !== null
+      ? this.randomAxis * 30
+      : this.current.rotation
+  }
+  get rotation() {
+    return this.baseRotation + this.config.offset
   }
   get idle() {
     return this.clock.read()
@@ -194,7 +197,8 @@ export class Machine {
     if (this.pending) return
     this.clock.pause()
     this.clock = new IdleClock(this.now)
-    this.session = fresh(config, this.rand)
+    // Carry the visible direction into the new routine without recording a hit.
+    this.session = fresh(config, this.rand, this.baseRotation)
     this.randomAxis = null
     this.lastStop = -Infinity
   }

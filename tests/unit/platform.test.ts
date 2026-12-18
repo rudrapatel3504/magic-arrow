@@ -119,6 +119,43 @@ describe('local recovery', () => {
     expect(restored.undo()).toBe(true)
     expect(restored.rotation).toBe(angle)
   })
+  it('keeps each revealed direction through reset, refresh and undo of the next spin', () => {
+    function reload(game: Machine) {
+      const record = JSON.stringify(game.save())
+      return restore(record, record)
+    }
+    for (const axis of axes) {
+      const game = new Machine({ ...defaults, axis, offset: -3.5, cooldown: 0 })
+      game.arm(true)
+      game.commit(game.begin()!)
+      const angle = game.rotation
+      game.reset()
+      expect(game.rotation).toBe(angle)
+      expect(game.current).toMatchObject({ spins: 0, last: null, completed: false })
+      expect(game.repeat()).toBe(false)
+      const restored = reload(game)
+      expect(restored.session).toEqual(game.session)
+      expect(restored.rotation).toBe(angle)
+      const next = restored.begin()!
+      expect(next.kind).toBe('ordinary')
+      expect(next.axis).not.toBe(axis)
+      restored.commit(next)
+      const spun = reload(restored)
+      expect(spun.undo()).toBe(true)
+      expect(spun.rotation).toBe(angle)
+      expect(spun.current.spins).toBe(0)
+    }
+  })
+  it('rejects an invalid starting direction or a direction inconsistent with a spin', () => {
+    const game = new Machine(defaults)
+    game.current.rotation = 17
+    let record = JSON.stringify(game.save())
+    expect(restore(record, record).session.id).not.toBe(game.session.id)
+    game.commit(game.begin()!)
+    game.current.rotation = 0
+    record = JSON.stringify(game.save())
+    expect(restore(record, record).session.id).not.toBe(game.session.id)
+  })
   it('migrates settings from an old installation without carrying any spin state into a launch', () => {
     const config = {
       ...defaults,

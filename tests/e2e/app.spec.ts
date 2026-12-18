@@ -2,6 +2,8 @@ import { test, expect, type Page } from '@playwright/test'
 import type { Saved } from '../../src/engine/machine'
 
 const stage = '.stage svg'
+const direction = (page: Page) =>
+  page.locator(stage).evaluate((arrow) => getComputedStyle(arrow).transform)
 const pressSpin = (page: Page) => page.locator('.stage .spin-button').tap()
 const saved = (page: Page): Promise<Saved> =>
   page.evaluate(() => JSON.parse(sessionStorage.getItem('arrow-spinner:performance')!))
@@ -159,7 +161,8 @@ test.describe('OnePlus 12R display proportions', () => {
     page,
   }) => {
     await ready(page)
-    await configure(page, { axis: 5, minTime: 0.3, maxTime: 0.3, cooldown: 0 })
+    // Protect the vertical pair so the first ordinary spin always moves off it.
+    await configure(page, { axis: 0, offset: -3.5, minTime: 0.3, maxTime: 0.3, cooldown: 0 })
     await pressSpin(page)
     await complete(page, 1)
     await fingers(page, 1, 3150, 270, 48)
@@ -174,7 +177,7 @@ test.describe('OnePlus 12R display proportions', () => {
     await pressSpin(page)
     await complete(page, 1)
     const before = await saved(page)
-    expect(before.config).toMatchObject({ resetGesture: true, resetHold: 3, axis: 5 })
+    expect(before.config).toMatchObject({ resetGesture: true, resetHold: 3, offset: -3.5 })
     await fingers(page, 1, 900, 270, 48)
     await page.mouse.move(270, 48)
     await page.mouse.down()
@@ -184,14 +187,20 @@ test.describe('OnePlus 12R display proportions', () => {
     await page.mouse.up()
     expect((await saved(page)).session).toEqual(before.session)
 
+    const angle = await direction(page)
     await fingers(page, 1, 3150, 270, 48)
     const after = await saved(page)
+    expect(await direction(page)).toBe(angle)
+    expect(await page.locator(stage).evaluate((arrow) => arrow.getAnimations().length)).toBe(0)
     expect(after.session.id).not.toBe(before.session.id)
     expect(after.config).toEqual(before.config)
     expect(after.session.previous).toBeNull()
     expect(after.session.current).toMatchObject({ spins: 0, index: 0, last: null, armed: false })
     expect(after.pending).toBeNull()
+    await page.reload()
     await expect(page.locator(stage)).toBeVisible()
+    expect((await saved(page)).session.id).toBe(after.session.id)
+    expect(await direction(page)).toBe(angle)
     await tapCorners(page)
     await expect(page.getByText('Performer settings')).toBeVisible()
   })
@@ -487,9 +496,11 @@ test('complete routine with strictly timed reveal after one early spin', async (
   expect(await page.locator(stage).evaluate((e) => (e as SVGSVGElement).style.transform)).toBe(
     'rotate(' + (unrestricted.randomAxis! * 30 + 1.5) + 'deg)',
   )
+  const randomDirection = await direction(page)
   await tapCorners(page)
   await expect(page.getByText('Random after reveal')).toBeVisible()
   await page.getByText('Save and Return').tap()
+  expect(await direction(page)).toBe(randomDirection)
   const fresh = await saved(page)
   expect(fresh.session.id).not.toBe(final.session.id)
   expect(fresh.config).toEqual(final.config)
@@ -598,12 +609,32 @@ test('offline relaunch keeps saved settings and starts with zero spins', async (
   await expect(reopened.getByText('Offline ready')).toBeVisible()
 })
 
+test('both reset controls in Performance keep the arrow pointing where it stopped', async ({
+  page,
+}) => {
+  await ready(page)
+  await configure(page, { axis: 0, minTime: 0.3, maxTime: 0.3, cooldown: 0 })
+  page.on('dialog', (dialog) => dialog.accept())
+  for (const name of ['Reset Current Performance', 'Start New Performance']) {
+    await pressSpin(page)
+    await complete(page, 1)
+    const angle = await direction(page)
+    await tapCorners(page)
+    await page.locator('summary').filter({ hasText: 'Performance' }).tap()
+    await page.getByRole('button', { name }).tap()
+    if (name === 'Reset Current Performance') await page.getByText('Close', { exact: true }).tap()
+    expect(await direction(page)).toBe(angle)
+    expect(await state(page)).toMatchObject({ spins: 0, last: null, index: 0 })
+  }
+})
+
 test('Save and Return resets every time, including when there are no changes', async ({ page }) => {
   await ready(page)
   await configure(page, { axis: 5, offset: 2.5, minTime: 0.3, maxTime: 0.3 })
   const start = await saved(page)
   await pressSpin(page)
   await complete(page, 1)
+  const angle = await direction(page)
   await tapCorners(page)
   await page.getByText('Close', { exact: true }).tap()
   expect((await state(page)).spins).toBe(1)
@@ -613,6 +644,7 @@ test('Save and Return resets every time, including when there are no changes', a
     await page.getByText('Save and Return').tap()
     await expect(page.locator(stage)).toBeVisible()
     const fresh = await saved(page)
+    expect(await direction(page)).toBe(angle)
     expect(fresh.config).toEqual(start.config)
     expect(fresh.session.id).not.toBe(id)
     expect(fresh.session.previous).toBeNull()

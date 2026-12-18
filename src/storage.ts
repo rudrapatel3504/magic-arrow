@@ -35,7 +35,8 @@ function validSnapshot(s: Snapshot, c: Config) {
     typeof s.armed === 'boolean' &&
     typeof s.repeat === 'boolean' &&
     s.last === last &&
-    s.rotation === (last ?? 0) * 30 &&
+    // A reset can leave the arrow on any pair before the first spin.
+    (last === null ? axes.some((axis) => s.rotation === axis * 30) : s.rotation === last * 30) &&
     s.extras === hits.filter((v) => v === 3).length &&
     s.spins === s.index + Number(s.completed) &&
     (s.spins ? Number.isFinite(s.finishedAt) : s.finishedAt === null) &&

@@ -46,12 +46,13 @@ Use **Secret controls** to change tap counts and timeout or to enable individual
 | Hold two fingers still for 2 seconds | Arm the protected pair for the next accepted spin, even before elimination. Release, then spin separately. |
 | Tap with three fingers | Undo the most recent controlled spin, restoring the prior orientation, counts, sequence and active idle time. After the reveal, this undoes the reveal even if someone has spun randomly since. Put the removed card back yourself. |
 | Double-tap with two fingers | Request the previous ordinary pair again if its count and the optional budget permit. A ready reveal takes priority. |
-| Hold one finger about a fingertip inside the **top-right corner** for 3 seconds | Start a fresh routine at zero spins, keeping the saved pair and settings. Restore all twelve cards. Set the duration under **Reset hold**. |
+| Hold one finger about a fingertip inside the **top-right corner** for 3 seconds | Reset to zero spins without moving the arrow. Your saved pair and settings stay the same. Restore all twelve cards. Set the duration under **Reset hold**. |
 
 **Emergency Force Next Spin** in settings requires confirmation. Tap **Close** to keep the force armed. **Save and Return** clears the force and all spin progress. Use **Cancel Emergency Force** if you armed it by mistake. Undo clears pending overrides. The two hold durations are adjustable.
 
 ## Reset, resume and practice
 
+- A reset keeps the arrow where it landed, even after a random spin. The next press of **SPIN** starts from that position. The starting position counts as zero hits.
 - **Reset Current Performance** clears progress and generates a new routine using saved settings. **Start New Performance** also applies your edits and leaves random mode. Confirm before proceeding. Restore the table before the next spin.
 - **Resume Current Performance** turns off the manual random setting and resumes the current session. A finished routine continues with random spins until you reset it. **Close** preserves your saved mode and progress. Both controls ask before discarding unsaved edits.
 - A same-tab refresh or a brief switch to another app keeps the routine. If Android brings back the same window and you want a new sequence, fully close the app and reopen it or use **Start New Performance**.
