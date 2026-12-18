@@ -39,14 +39,14 @@ With the default timer, **wait a full 11 seconds** from the end of the last spin
 
 ## Backup controls
 
-Use **Secret controls** to change tap counts and timeout or to enable individual gestures. All four emergency gestures and private vibration are off by default. Use distinct simultaneous fingertips away from Android's navigation edges.
+Use **Secret controls** to change tap counts and timeout or to enable individual gestures. All four emergency gestures and private vibration are off by default. Use these gestures while the arrow is still and keep clear of Android's navigation edges.
 
 | Gesture when enabled | Effect |
 | --- | --- |
 | Hold two fingers still for 2 seconds | Arm the protected pair for the next accepted spin, even before elimination. Release, then spin separately. |
 | Tap with three fingers | Undo the most recent controlled spin, restoring the prior orientation, counts, sequence and active idle time. After the reveal, this undoes the reveal even if someone has spun randomly since. Put the removed card back yourself. |
 | Double-tap with two fingers | Request the previous ordinary pair again if its count and the optional budget permit. A ready reveal takes priority. |
-| Hold three fingers still for 3 seconds | Start a fresh routine once, keeping the saved pair and settings. Restore all twelve cards. |
+| Hold one finger about a fingertip inside the **top-right corner** for 3 seconds | Start a fresh routine at zero spins, keeping the saved pair and settings. Restore all twelve cards. Set the duration under **Reset hold**. |
 
 **Emergency Force Next Spin** in settings requires confirmation. Tap **Close** to keep the force armed. **Save and Return** clears the force and all spin progress. Use **Cancel Emergency Force** if you armed it by mistake. Undo clears pending overrides. The two hold durations are adjustable.
 

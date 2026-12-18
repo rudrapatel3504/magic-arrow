@@ -349,8 +349,12 @@ export function Settings({ game, changed }: { game: Machine; changed: () => void
         {range('armHold', 'Force hold', ' s')}
         {toggle('undoGesture', 'Three-finger tap to undo')}
         {toggle('repeatGesture', 'Two-finger double tap to repeat')}
-        {toggle('resetGesture', 'Three-finger hold to reset')}
+        {toggle('resetGesture', 'Hold top-right corner to reset')}
         {range('resetHold', 'Reset hold', ' s')}
+        <p>
+          While the arrow is still, hold one finger just inside the top-right corner for{' '}
+          {c.resetHold} seconds. This resets all spins and keeps your settings.
+        </p>
         {toggle('privateHaptic', 'Vibrate on secret actions')}
       </Group>
       <footer>

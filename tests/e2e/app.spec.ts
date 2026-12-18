@@ -29,11 +29,11 @@ async function configure(page: Page, config: Partial<Saved['config']>) {
 async function complete(page: Page, n: number) {
   await expect.poll(async () => (await state(page)).spins, { intervals: [50, 100, 150] }).toBe(n)
 }
-async function fingers(page: Page, count: number, hold = 70) {
+async function fingers(page: Page, count: number, hold = 70, x = 90, y = 350) {
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Input.dispatchTouchEvent', {
     type: 'touchStart',
-    touchPoints: Array.from({ length: count }, (_, i) => ({ x: 90 + i * 90, y: 350, id: i + 1 })),
+    touchPoints: Array.from({ length: count }, (_, i) => ({ x: x + i * 90, y, id: i + 1 })),
   })
   await page.waitForTimeout(hold)
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
@@ -155,6 +155,47 @@ test('the last corner tap cannot click Save and Return under the finger', async 
 
 test.describe('OnePlus 12R display proportions', () => {
   test.use({ viewport: { width: 316, height: 695 }, deviceScaleFactor: 4 })
+  test('one-finger top-right reset requires a still hold and keeps the saved setup', async ({
+    page,
+  }) => {
+    await ready(page)
+    await configure(page, { axis: 5, minTime: 0.3, maxTime: 0.3, cooldown: 0 })
+    await pressSpin(page)
+    await complete(page, 1)
+    await fingers(page, 1, 3150, 270, 48)
+    expect((await state(page)).spins).toBe(1)
+
+    await tapCorners(page)
+    await page.getByText('Secret controls').tap()
+    const toggle = page.getByRole('switch', { name: 'Hold top-right corner to reset' })
+    await expect(toggle).not.toBeChecked()
+    await toggle.tap()
+    await page.getByText('Save and Return').tap()
+    await pressSpin(page)
+    await complete(page, 1)
+    const before = await saved(page)
+    expect(before.config).toMatchObject({ resetGesture: true, resetHold: 3, axis: 5 })
+    await fingers(page, 1, 900, 270, 48)
+    await page.mouse.move(270, 48)
+    await page.mouse.down()
+    await page.mouse.move(205, 120)
+    await page.mouse.move(270, 48)
+    await page.waitForTimeout(3150)
+    await page.mouse.up()
+    expect((await saved(page)).session).toEqual(before.session)
+
+    await fingers(page, 1, 3150, 270, 48)
+    const after = await saved(page)
+    expect(after.session.id).not.toBe(before.session.id)
+    expect(after.config).toEqual(before.config)
+    expect(after.session.previous).toBeNull()
+    expect(after.session.current).toMatchObject({ spins: 0, index: 0, last: null, armed: false })
+    expect(after.pending).toBeNull()
+    await expect(page.locator(stage)).toBeVisible()
+    await tapCorners(page)
+    await expect(page.getByText('Performer settings')).toBeVisible()
+  })
+
   test('dark background fills the bottom edge with uneven system insets', async ({
     page,
   }, info) => {
@@ -400,6 +441,8 @@ test('disabled and enabled multi-finger actions never generate a stray spin', as
   await fingers(page, 2, 1150)
   expect((await state(page)).armed).toBe(true)
   await fingers(page, 3, 2150)
+  expect(await state(page)).toMatchObject({ armed: true, spins: 1 })
+  await fingers(page, 1, 2150, 345, 45)
   expect(await state(page)).toMatchObject({ armed: false, spins: 0 })
   expect((await saved(page)).pending).toBeNull()
 })

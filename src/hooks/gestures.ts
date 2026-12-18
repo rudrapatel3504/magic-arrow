@@ -2,7 +2,8 @@ import { useEffect, useRef, type PointerEvent } from 'react'
 import type { Machine } from '../engine/machine'
 import { buzz } from './device'
 
-type Corner = 'left' | 'right' | null
+type SettingsCorner = 'left' | 'right' | null
+type Corner = SettingsCorner | 'reset'
 type Point = { x: number; y: number }
 const position = (e: PointerEvent): Point => ({ x: e.clientX, y: e.clientY })
 
@@ -13,7 +14,7 @@ export class Secret {
     this.leftTimes = []
     this.rightCount = 0
   }
-  tap(corner: Corner, now: number, left: number, right: number, seconds: number) {
+  tap(corner: SettingsCorner, now: number, left: number, right: number, seconds: number) {
     if (corner === 'left') {
       // A new attempt can start immediately, even after a partial sequence.
       if (this.rightCount) this.clear()
@@ -38,6 +39,7 @@ function cornerOf(e: PointerEvent<HTMLElement>): Corner {
     y = e.clientY - top
   if (x <= zone && y <= zone) return 'left'
   if (x >= width - zone && y >= height - zone) return 'right'
+  if (x >= width - zone && y <= zone) return 'reset'
   return null
 }
 
@@ -101,13 +103,15 @@ export function useGestures(game: Machine, spin: () => void, changed: () => void
         /* Synthetic pointer. */
       }
     }
-    state.peak = Math.max(state.peak, p.size)
-    if (p.size === 1 && !state.blocked) return
+    const count = p.size
+    state.peak = Math.max(state.peak, count)
+    const reset = count === 1 && state.corner === 'reset'
+    if (count === 1 && !reset && !state.blocked) return
     state.secret.clear()
+    // An extra finger always cancels the single-finger reset timer.
     clearTimeout(state.timer)
     if (state.blocked || c.random || state.moved > 16) return
-    const count = p.size
-    if ((count === 2 && c.armGesture) || (count === 3 && c.resetGesture)) {
+    if ((reset && c.resetGesture) || (count === 2 && c.armGesture)) {
       state.timer = window.setTimeout(
         () => {
           if (
@@ -116,17 +120,18 @@ export function useGestures(game: Machine, spin: () => void, changed: () => void
             state.moved > 16 ||
             p.size !== count ||
             game.pending ||
+            game.settings ||
             !game.active
           )
             return
           state.blocked = true
           state.doubleAt = -Infinity
-          if (count === 3) {
+          if (reset) {
             game.reset()
             save()
           } else if (game.arm(true)) save()
         },
-        1000 * (count === 2 ? c.armHold : c.resetHold),
+        1000 * (reset ? c.resetHold : c.armHold),
       )
     }
   }
@@ -159,7 +164,7 @@ export function useGestures(game: Machine, spin: () => void, changed: () => void
     }
     if (state.corner) {
       // Count the initial contact so slight movement across the zone edge is harmless.
-      if (state.moved > 24 || elapsed > 700) {
+      if (state.corner === 'reset' || state.moved > 24 || elapsed > 700) {
         state.secret.clear()
         return
       }
